@@ -6,8 +6,10 @@
 #' @noRd
 .engines <- list(
     X13 = list(
-        pkg = "rjd3x13", jfun = "jx13",
-        spec_fun = "x13_spec", refresh_fun = "x13_refresh",
+        pkg = "rjd3x13",
+        jfun = "jx13",
+        spec_fun = "x13_spec",
+        refresh_fun = "x13_refresh",
         method = "X-13ARIMA",
         unsupported = "seats",
         id_glance = c(
@@ -15,19 +17,22 @@
             nobs = "likelihood.nobs",
             nparams = "likelihood.nparams",
             nout = "regression.nout",
-            lb = "residuals.lb",                      # Ljung-Box test
-            normality = "residuals.doornikhansen",    # Doornik-Hansen normality test,
+            lb = "residuals.lb", # Ljung-Box test
+            normality = "residuals.doornikhansen", # Doornik-Hansen normality test,
             ftest_sa = "diagnostics.seas-sa-f",
             qs_test_sa = "diagnostics.seas-sa-qs",
             combined_test_sa = "diagnostics.seas-sa-combined",
             combined_test_sa_lastyears = "diagnostics.seas-sa-combined3",
             td_on_sa = "diagnostics.td-sa-all",
-            Q = "m-statistics.q", Q_M2 = "m-statistics.q-m2"
+            Q = "m-statistics.q",
+            Q_M2 = "m-statistics.q-m2"
         )
     ),
     TRAMOSEATS = list(
-        pkg = "rjd3tramoseats", jfun = "jtramoseats",
-        spec_fun = "tramoseats_spec", refresh_fun = "tramoseats_refresh",
+        pkg = "rjd3tramoseats",
+        jfun = "jtramoseats",
+        spec_fun = "tramoseats_spec",
+        refresh_fun = "tramoseats_refresh",
         method = "TRAMO-SEATS",
         unsupported = "x11",
         id_glance = c(
@@ -35,8 +40,8 @@
             nobs = "likelihood.nobs",
             nparams = "likelihood.nparams",
             nout = "regression.nout",
-            lb = "residuals.lb",                      # Ljung-Box test
-            normality = "residuals.doornikhansen",    # Doornik-Hansen normality test,
+            lb = "residuals.lb", # Ljung-Box test
+            normality = "residuals.doornikhansen", # Doornik-Hansen normality test,
             ftest_sa = "diagnostics.seas-sa-f",
             qs_test_sa = "diagnostics.seas-sa-qs",
             combined_test_sa = "diagnostics.seas-sa-combined",
@@ -48,8 +53,10 @@
         )
     ),
     REGARIMA = list(
-        pkg = "rjd3x13", jfun = "jregarima",
-        spec_fun = "regarima_spec", refresh_fun = "regarima_refresh",
+        pkg = "rjd3x13",
+        jfun = "jregarima",
+        spec_fun = "regarima_spec",
+        refresh_fun = "regarima_refresh",
         method = "REGARIMA",
         unsupported = c("x11", "seats", "benchmarking"),
         id_glance = c(
@@ -57,8 +64,8 @@
             nobs = "likelihood.nobs",
             nparams = "likelihood.nparams",
             nout = "regression.nout",
-            lb = "residuals.lb",                      # Ljung-Box test
-            normality = "residuals.doornikhansen",    # Doornik-Hansen normality test,
+            lb = "residuals.lb", # Ljung-Box test
+            normality = "residuals.doornikhansen", # Doornik-Hansen normality test,
             ftest_sa = "diagnostics.seas-sa-f",
             qs_test_sa = "diagnostics.seas-sa-qs",
             combined_test_sa = "diagnostics.seas-sa-combined",
@@ -67,8 +74,10 @@
         )
     ),
     TRAMO = list(
-        pkg = "rjd3tramoseats", jfun = "jtramo",
-        spec_fun = "tramo_spec", refresh_fun = "tramo_refresh",
+        pkg = "rjd3tramoseats",
+        jfun = "jtramo",
+        spec_fun = "tramo_spec",
+        refresh_fun = "tramo_refresh",
         method = "TRAMO",
         unsupported = c("x11", "seats", "benchmarking"),
         id_glance = c(
@@ -76,9 +85,9 @@
             nobs = "likelihood.nobs",
             nparams = "likelihood.nparams",
             nout = "regression.nout",
-            lb = "residuals.lb",                      # Ljung-Box test
-            lb2 = "residuals.lb2",                      # Ljung-Box test
-            normality = "residuals.doornikhansen"    # Doornik-Hansen normality test,
+            lb = "residuals.lb", # Ljung-Box test
+            lb2 = "residuals.lb2", # Ljung-Box test
+            normality = "residuals.doornikhansen" # Doornik-Hansen normality test,
         )
     )
 )
@@ -87,9 +96,11 @@
 #' @keywords internal
 #' @noRd
 run_jd3 <- function(engine, y, spec, context = NULL, ...) {
-    f    <- pkg_fun(engine$jfun, engine$pkg)
+    f <- pkg_fun(engine$jfun, engine$pkg)
     args <- list(y, spec = spec)
-    if (!is.null(context))     args$context     <- context
+    if (!is.null(context)) {
+        args$context <- context
+    }
     do.call(f, args)
 }
 
@@ -97,15 +108,18 @@ run_jd3 <- function(engine, y, spec, context = NULL, ...) {
 #' @keywords internal
 #' @noRd
 make_jd3_model <- function(
-        .data, jres,
-        spec, context,
-        engine, name,
-        ref_spec = spec,
-        extra_class = NULL,
-        ...
+    .data,
+    jres,
+    spec,
+    context,
+    engine,
+    name,
+    ref_spec = spec,
+    extra_class = NULL,
+    ...
 ) {
     prep <- tsibble_to_ts(.data)
-    y    <- prep$ts
+    y <- prep$ts
     cache <- new.env(parent = emptyenv())
     cache$jres <- jres
 
@@ -126,20 +140,28 @@ make_jd3_model <- function(
 #' @keywords internal
 #' @noRd
 train_jd3 <- function(
-        .data, name, spec, context,
-        specials,
-        ref_spec = spec,
-        extra_class = NULL, ...) {
+    .data,
+    name,
+    spec,
+    context,
+    specials,
+    ref_spec = spec,
+    extra_class = NULL,
+    ...
+) {
     engine <- .engines[[name]]
-    prep   <- tsibble_to_ts(.data)
-    y      <- prep$ts
+    prep <- tsibble_to_ts(.data)
+    y <- prep$ts
 
     built <- build_jd3_spec(
-        spec = spec, context = context,
-        specials = specials, y = y, engine = engine,
+        spec = spec,
+        context = context,
+        specials = specials,
+        y = y,
+        engine = engine,
         ref_spec = ref_spec
-        )
-    jres  <- run_jd3(engine, y, built$spec, built$context)
+    )
+    jres <- run_jd3(engine, y, built$spec, built$context)
 
     make_jd3_model(
         .data = .data,
@@ -218,32 +240,38 @@ train_jd3 <- function(
 #' @importFrom fabletools new_model_class new_model_definition
 #' @export
 X13 <- function(
-        formula,
-        spec = c("rsa4", "rsa0", "rsa1", "rsa2c", "rsa3", "rsa5c"),
-        context = NULL,
-        ref_spec = spec,
-        ...
+    formula,
+    spec = c("rsa4", "rsa0", "rsa1", "rsa2c", "rsa3", "rsa5c"),
+    context = NULL,
+    ref_spec = spec,
+    ...
 ) {
-    mod <- new_model_class("X13", train = train_x13,
-                           specials = specials_rjd3)
+    mod <- new_model_class("X13", train = train_x13, specials = specials_rjd3)
     new_model_definition(
-        mod, {{formula}}, spec = spec,
+        mod,
+        {{ formula }},
+        spec = spec,
         context = context,
         ref_spec = ref_spec,
-        ...)
+        ...
+    )
 }
 #' @keywords internal
 #' @noRd
 train_x13 <- function(
-        .data, specials,
-        spec = NULL,
-        context = NULL,
-        ref_spec = spec,
-        ...
+    .data,
+    specials,
+    spec = NULL,
+    context = NULL,
+    ref_spec = spec,
+    ...
 ) {
     train_jd3(
-        .data = .data, name = "X13", spec = spec,
-        context = context, specials = specials,
+        .data = .data,
+        name = "X13",
+        spec = spec,
+        context = context,
+        specials = specials,
         ref_spec = ref_spec,
         extra_class = c("jd3_model", "jd3_sa_model"),
         ...
@@ -281,35 +309,38 @@ train_x13 <- function(
 #' }
 #' @export
 TRAMOSEATS <- function(
-        formula,
-        spec = c("rsafull", "rsa0", "rsa1", "rsa2", "rsa3",
-                 "rsa4", "rsa5"),
-        context = NULL,
-        ref_spec = spec,
-        ...
+    formula,
+    spec = c("rsafull", "rsa0", "rsa1", "rsa2", "rsa3", "rsa4", "rsa5"),
+    context = NULL,
+    ref_spec = spec,
+    ...
 ) {
-    mod <- new_model_class("TRAMOSEATS", train = train_tramoseats,
-                           specials = specials_rjd3)
+    mod <- new_model_class("TRAMOSEATS", train = train_tramoseats, specials = specials_rjd3)
     new_model_definition(
-        mod, {{formula}}, spec = spec,
+        mod,
+        {{ formula }},
+        spec = spec,
         context = context,
         ref_spec = ref_spec,
-        ...)
+        ...
+    )
 }
 #' @keywords internal
 #' @noRd
 train_tramoseats <- function(
-        .data,
-        specials,
-        spec = c("rsafull", "rsa0", "rsa1", "rsa2", "rsa3",
-                 "rsa4", "rsa5"),
-        context = NULL,
-        ref_spec = spec,
-        ...
+    .data,
+    specials,
+    spec = c("rsafull", "rsa0", "rsa1", "rsa2", "rsa3", "rsa4", "rsa5"),
+    context = NULL,
+    ref_spec = spec,
+    ...
 ) {
     train_jd3(
-        .data = .data, name = "TRAMOSEATS", spec = spec,
-        context = context, specials = specials,
+        .data = .data,
+        name = "TRAMOSEATS",
+        spec = spec,
+        context = context,
+        specials = specials,
         ref_spec = ref_spec,
         extra_class = c("jd3_model", "jd3_sa_model"),
         ...
@@ -349,31 +380,38 @@ train_tramoseats <- function(
 #' forecast(mb, h = 12)
 #' @export
 REGARIMA <- function(
-        formula, spec = c("rg4", "rg0", "rg1", "rg2c", "rg3", "rg5c"),
-        context = NULL,
-        ref_spec = spec,
-        ...
+    formula,
+    spec = c("rg4", "rg0", "rg1", "rg2c", "rg3", "rg5c"),
+    context = NULL,
+    ref_spec = spec,
+    ...
 ) {
-    mod <- new_model_class("REGARIMA", train = train_regarima,
-                           specials = specials_rjd3)
+    mod <- new_model_class("REGARIMA", train = train_regarima, specials = specials_rjd3)
     new_model_definition(
-        mod, {{formula}}, spec = spec,
+        mod,
+        {{ formula }},
+        spec = spec,
         context = context,
         ref_spec = ref_spec,
-        ...)
+        ...
+    )
 }
 #' @keywords internal
 #' @noRd
 train_regarima <- function(
-        .data, specials,
-        spec = c("rg4", "rg0", "rg1", "rg2c", "rg3", "rg5c"),
-        context = NULL,
-        ref_spec = spec,
-        ...
+    .data,
+    specials,
+    spec = c("rg4", "rg0", "rg1", "rg2c", "rg3", "rg5c"),
+    context = NULL,
+    ref_spec = spec,
+    ...
 ) {
     train_jd3(
-        .data = .data, name = "REGARIMA", spec = spec,
-        context = context, specials = specials,
+        .data = .data,
+        name = "REGARIMA",
+        spec = spec,
+        context = context,
+        specials = specials,
         ref_spec = ref_spec,
         extra_class = c("jd3_model", "jd3_arima_model"),
         ...
@@ -413,33 +451,38 @@ train_regarima <- function(
 #' forecast(mb, h = 12)
 #' @export
 TRAMO <- function(
-        formula,
-        spec = c("trfull", "tr0", "tr1", "tr2", "tr3",
-                 "tr4", "tr5"),
-        context = NULL,
-        ref_spec = spec,
-        ...
+    formula,
+    spec = c("trfull", "tr0", "tr1", "tr2", "tr3", "tr4", "tr5"),
+    context = NULL,
+    ref_spec = spec,
+    ...
 ) {
-    mod <- new_model_class("TRAMO", train = train_tramo,
-                           specials = specials_rjd3)
+    mod <- new_model_class("TRAMO", train = train_tramo, specials = specials_rjd3)
     new_model_definition(
-        mod, {{formula}}, spec = spec,
+        mod,
+        {{ formula }},
+        spec = spec,
         context = context,
         ref_spec = ref_spec,
-        ...)
+        ...
+    )
 }
 #' @keywords internal
 #' @noRd
 train_tramo <- function(
-        .data, specials,
-        spec = c("trfull", "tr0", "tr1", "tr2", "tr3",
-                 "tr4", "tr5"),
-        context = NULL,
-        ref_spec = spec,
-        ...) {
+    .data,
+    specials,
+    spec = c("trfull", "tr0", "tr1", "tr2", "tr3", "tr4", "tr5"),
+    context = NULL,
+    ref_spec = spec,
+    ...
+) {
     train_jd3(
-        .data = .data, name = "TRAMO", spec = spec,
-        context = context, specials = specials,
+        .data = .data,
+        name = "TRAMO",
+        spec = spec,
+        context = context,
+        specials = specials,
         ref_spec = ref_spec,
         extra_class = c("jd3_model", "jd3_arima_model"),
         ...

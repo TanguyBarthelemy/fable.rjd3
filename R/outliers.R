@@ -34,29 +34,38 @@ jd3_outlier_table <- function(object) {
     nout <- rjd3toolkit::result(jres, "regression.nout")
 
     empty <- tibble::tibble(
-        label = character(), type = character(), date = character(),
-        estimate = double(), std.error = double(), statistic = double(),
-        p.value = double(), position = integer()
+        label = character(),
+        type = character(),
+        date = character(),
+        estimate = double(),
+        std.error = double(),
+        statistic = double(),
+        p.value = double(),
+        position = integer()
     )
     if (nout == 0) {
         return(empty)
     }
 
-    res  <- rjd3toolkit::user_defined(
-        jres, sprintf("regression.outlier(%d)", seq_len(nout))
+    res <- rjd3toolkit::user_defined(
+        jres,
+        sprintf("regression.outlier(%d)", seq_len(nout))
     )
-    res <- res[lengths(res) >0]
+    res <- res[lengths(res) > 0]
     rows <- lapply(res, function(m) {
         m <- as.matrix(m)
         # columns by position: Estimate, Std. Error, T-stat, Pr(>|t|)
         tibble::tibble(
-            label = rownames(m)[1], estimate = m[1, 1],
-            std.error = m[1, 2], statistic = m[1, 3], p.value = m[1, 4]
+            label = rownames(m)[1],
+            estimate = m[1, 1],
+            std.error = m[1, 2],
+            statistic = m[1, 3],
+            p.value = m[1, 4]
         )
     })
     tab <- do.call(rbind, unname(rows))
     fixed_coeff <- get_fixed_outliers(object$spec)
-    if (!is.null(fixed_coeff)){
+    if (!is.null(fixed_coeff)) {
         res_rjd <- rjd3toolkit::user_defined(
             jres,
             c(
@@ -69,10 +78,10 @@ jd3_outlier_table <- function(object) {
         term[term == "const"] <- "Constant"
         term_glob <- res_rjd[["regression.description"]]
         fixed_coeff <-
-            fixed_coeff[fixed_coeff$term %in% setdiff(term_glob, term),]
+            fixed_coeff[fixed_coeff$term %in% setdiff(term_glob, term), ]
     }
     if (is.null(fixed_coeff) & is.null(tab)) {
-        return (empty)
+        return(empty)
     }
 
     # "AO (1951-01)" -> type "AO", date "1951-01"
@@ -80,7 +89,7 @@ jd3_outlier_table <- function(object) {
     tab$date <- sub("^.*\\((.*)\\)\\s*$", "\\1", tab$label)
 
     # position of each outlier in the data
-    idx    <- object$data[[tsibble::index_var(object$data)]]
+    idx <- object$data[[tsibble::index_var(object$data)]]
     labels <- jd3_period_label(idx)
     tab$position <- match(tab$date, labels)
     if (anyNA(tab$position)) {
@@ -90,8 +99,7 @@ jd3_outlier_table <- function(object) {
             paste(utils::head(labels, 2), collapse = ", ")
         ))
     }
-    tab[c("label", "type", "date", "estimate", "std.error", "statistic",
-          "p.value", "position")]
+    tab[c("label", "type", "date", "estimate", "std.error", "statistic", "p.value", "position")]
 }
 
 #' Identify the outliers of a JDemetra+ model
@@ -127,13 +135,15 @@ jd3_outlier_table <- function(object) {
 #' @export
 outliers.jd3_model <- function(object, type = NULL, ...) {
     tab <- jd3_outlier_table(object)
-    if (!is.null(type)) tab <- tab[tab$type %in% type, ]
+    if (!is.null(type)) {
+        tab <- tab[tab$type %in% type, ]
+    }
     sort(unique(tab$position))
 }
 
 #' @keywords internal
 #' @noRd
-get_fixed_outliers <- function(spec){
+get_fixed_outliers <- function(spec) {
     if (!is.null(spec$regarima)) {
         spec <- spec$regarima
     }
@@ -143,24 +153,26 @@ get_fixed_outliers <- function(spec){
 
     ud_out <- NULL
     if (length(spec$regression$outliers) > 0) {
-        ud_out <- do.call(rbind, lapply(spec$regression$outliers, function(out){
-            if (is.null(out$coef) || out$coef$type != "FIXED") {
-                NULL
-            } else {
-                tibble::tibble(
-                    term = sprintf(
-                        "%s (%s)",
-                        out$code,
-                        substr(out$pos, 1, 7)
-                    ),
-                    estimate = out$coef$value,
-                    std.error = NA_real_,
-                    statistic = NA_real_,
-                    p.value = NA_real_
-                )
-            }
-        }))
-
+        ud_out <- do.call(
+            rbind,
+            lapply(spec$regression$outliers, function(out) {
+                if (is.null(out$coef) || out$coef$type != "FIXED") {
+                    NULL
+                } else {
+                    tibble::tibble(
+                        term = sprintf(
+                            "%s (%s)",
+                            out$code,
+                            substr(out$pos, 1, 7)
+                        ),
+                        estimate = out$coef$value,
+                        std.error = NA_real_,
+                        statistic = NA_real_,
+                        p.value = NA_real_
+                    )
+                }
+            })
+        )
     }
     ud_out
 }

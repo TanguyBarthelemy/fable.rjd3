@@ -58,42 +58,42 @@ NULL
 
 #' @importFrom fabletools new_specials
 specials_rjd3 <- fabletools::new_specials(
-    spec        = function(x, ...) x,
-    basic   = function(...) rjd3_spec_fun("set_basic", ...),
-    transform   = function(...) rjd3_spec_fun("set_transform", ...),
-    estimate    = function(...) rjd3_spec_fun("set_estimate", ...),
-    automodel   = function(...) rjd3_spec_fun("set_automodel", ...),
-    outlier     = function(...) rjd3_spec_fun("set_outlier", ...),
+    spec = function(x, ...) x,
+    basic = function(...) rjd3_spec_fun("set_basic", ...),
+    transform = function(...) rjd3_spec_fun("set_transform", ...),
+    estimate = function(...) rjd3_spec_fun("set_estimate", ...),
+    automodel = function(...) rjd3_spec_fun("set_automodel", ...),
+    outlier = function(...) rjd3_spec_fun("set_outlier", ...),
     add_outlier = function(...) rjd3_spec_fun("add_outlier", ...),
-    easter      = function(...) rjd3_spec_fun("set_easter", ...),
+    easter = function(...) rjd3_spec_fun("set_easter", ...),
     tradingdays = function(...) rjd3_spec_fun("set_tradingdays", ...),
-    arima       = function(...) rjd3_spec_fun("set_arima", ...),
+    arima = function(...) rjd3_spec_fun("set_arima", ...),
     ramp = function(...) rjd3_spec_fun("add_ramp", ...),
     usrdefvar = function(...) rjd3_spec_fun("add_usrdefvar", ...),
     benchmarking = function(...) rjd3_spec_fun("set_benchmarking", ...),
-    x11         = function(...) rjd3_spec_fun("set_x11", ...),
-    seats       = function(...) rjd3_spec_fun("set_seats", ...),
-    xreg = function(..., regeffect = NULL, group = "r",
-                    lag = 0,
-                    coef = NULL
-                    ) {
-        regeffect_values <- c("Undefined", "Trend", "Seasonal", "Irregular", "Series",
-          "SeasonallyAdjusted", "Calendar")
+    x11 = function(...) rjd3_spec_fun("set_x11", ...),
+    seats = function(...) rjd3_spec_fun("set_seats", ...),
+    xreg = function(..., regeffect = NULL, group = "r", lag = 0, coef = NULL) {
+        regeffect_values <- c("Undefined", "Trend", "Seasonal", "Irregular", "Series", "SeasonallyAdjusted", "Calendar")
         if (!is.null(regeffect)) {
             matched_idx <- which(tolower(regeffect)[1] == tolower(regeffect_values))
 
             if (length(matched_idx) == 0) {
-                stop(sprintf("Argument 'regeffect' invalid. Accepted values: %s",
-                             paste(regeffect_values, collapse = ", ")))
+                stop(sprintf(
+                    "Argument 'regeffect' invalid. Accepted values: %s",
+                    paste(regeffect_values, collapse = ", ")
+                ))
             }
             regeffect <- regeffect_values[matched_idx]
         }
-        ex  <- enexprs(...)
+        ex <- enexprs(...)
         val <- list(...)
-        nm  <- names(ex)
-        if (is.null(nm)) nm <- rep("", length(ex))
+        nm <- names(ex)
+        if (is.null(nm)) {
+            nm <- rep("", length(ex))
+        }
         lab <- vapply(ex, as_label, character(1))
-        nm  <- make.names(ifelse(nm == "", lab, nm))
+        nm <- make.names(ifelse(nm == "", lab, nm))
         list(
             vars = setNames(val, nm),
             regeffect = regeffect,
@@ -104,11 +104,19 @@ specials_rjd3 <- fabletools::new_specials(
 
 .step_order <- c(
     "basic",
-    "transform", "estimate", "automodel",
-    "outlier", "add_outlier",
-    "easter", "tradingdays", "arima",
-    "ramp", "usrdefvar", "benchmarking",
-    "x11", "seats"
+    "transform",
+    "estimate",
+    "automodel",
+    "outlier",
+    "add_outlier",
+    "easter",
+    "tradingdays",
+    "arima",
+    "ramp",
+    "usrdefvar",
+    "benchmarking",
+    "x11",
+    "seats"
 )
 
 # Build the final specification and modelling context.
@@ -120,8 +128,7 @@ build_jd3_spec <- function(spec, context, specials, y, engine, ref_spec = spec) 
     bad <- intersect(engine$unsupported, names(specials))
     bad <- bad[lengths(specials[bad]) > 0]
     if (length(bad) > 0) {
-        warning(sprintf("Special `%s()` is not available for %s.",
-                        paste(bad, collapse = "()`, `"), engine$method))
+        warning(sprintf("Special `%s()` is not available for %s.", paste(bad, collapse = "()`, `"), engine$method))
         specials[bad] <- NULL
     }
 
@@ -130,22 +137,30 @@ build_jd3_spec <- function(spec, context, specials, y, engine, ref_spec = spec) 
     }
     spec_fun <- pkg_fun(engine$spec_fun, engine$pkg)
 
-    base <- if (is.character(spec)) spec_fun(spec)
-    else spec
-    if (is.null (ref_spec)) {
+    base <- if (is.character(spec)) {
+        spec_fun(spec)
+    } else {
+        spec
+    }
+    if (is.null(ref_spec)) {
         ref_spec <- base
     } else {
-        ref_spec <- if (is.character(ref_spec)) spec_fun(ref_spec)
-        else ref_spec
+        ref_spec <- if (is.character(ref_spec)) {
+            spec_fun(ref_spec)
+        } else {
+            ref_spec
+        }
     }
 
-
-    steps <- do.call(c, unname(lapply(intersect(.step_order, names(specials)),
-                                      function(n) specials[[n]])))
-    spec <- Reduce(function(s, st) {
-        f <- pkg_fun(st$fn, c("rjd3toolkit", engine$pkg))
-        do.call(f, c(list(s), st$args))
-    }, steps, init = base)
+    steps <- do.call(c, unname(lapply(intersect(.step_order, names(specials)), function(n) specials[[n]])))
+    spec <- Reduce(
+        function(s, st) {
+            f <- pkg_fun(st$fn, c("rjd3toolkit", engine$pkg))
+            do.call(f, c(list(s), st$args))
+        },
+        steps,
+        init = base
+    )
 
     # user-defined regressors
     first_td <- TRUE
@@ -156,7 +171,7 @@ build_jd3_spec <- function(spec, context, specials, y, engine, ref_spec = spec) 
             if (is.null(context)) {
                 context <- rjd3toolkit::modelling_context(
                     variables = setNames(list(var), x$group)
-                    )
+                )
             } else {
                 context <- rjd3toolkit::complete_modelling_context(
                     context,
@@ -169,8 +184,7 @@ build_jd3_spec <- function(spec, context, specials, y, engine, ref_spec = spec) 
                     if (first_td) {
                         name_var <- sprintf("%s.%s", x$group, nm)
                     } else {
-                        name_var <- c(get_usrdefcal(x$spec),
-                                      name_var)
+                        name_var <- c(get_usrdefcal(x$spec), name_var)
                     }
                     first_td <- FALSE
 
@@ -198,7 +212,7 @@ build_jd3_spec <- function(spec, context, specials, y, engine, ref_spec = spec) 
 }
 #' @keywords internal
 #' @noRd
-get_usrdefcal <- function(spec){
+get_usrdefcal <- function(spec) {
     if (!is.null(spec$regarima)) {
         spec <- spec$regarima
     }
@@ -210,8 +224,8 @@ get_usrdefcal <- function(spec){
 #' @keywords internal
 #' @noRd
 remove_usrdefvar <- function(spec, name = NULL) {
-    if (is.null(name)){
-        return (spec)
+    if (is.null(name)) {
+        return(spec)
     }
     spec_tmp <- spec
     if (!is.null(spec$regarima)) {

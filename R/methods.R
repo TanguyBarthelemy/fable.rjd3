@@ -17,9 +17,13 @@
 #' class(m)
 #' @export
 jd3_model <- function(x) {
-    if (inherits(x, "jd3_model")) x
-    else if (inherits(x, "mdl_ts")) x[["fit"]]
-    else abort("`x` must be a `mdl_ts` or a `jd3_model`.")
+    if (inherits(x, "jd3_model")) {
+        x
+    } else if (inherits(x, "mdl_ts")) {
+        x[["fit"]]
+    } else {
+        abort("`x` must be a `mdl_ts` or a `jd3_model`.")
+    }
 }
 
 #' Methods for fitted JDemetra+ models
@@ -61,7 +65,7 @@ NULL
 #' @importFrom rlang list2 parse_expr `:=`
 #' @rdname jd3_model_methods
 #' @export
-components.jd3_sa_model <- function(object, ...){
+components.jd3_sa_model <- function(object, ...) {
     jres <- get_jres(object)
     res_rjd <- rjd3toolkit::user_defined(
         jres,
@@ -71,24 +75,24 @@ components.jd3_sa_model <- function(object, ...){
     out <- object$data
     resp <- object$resp
 
-    out$trend         <- res_rjd$t
-    out$seasonal      <- res_rjd$s
-    out$irregular     <- res_rjd$i
+    out$trend <- res_rjd$t
+    out$seasonal <- res_rjd$s
+    out$irregular <- res_rjd$i
     out$season_adjust <- res_rjd$sa
     mode <- tolower(res_rjd$mode)
     y_expr <- switch(
         mode,
-        additive       = quote(trend + seasonal + irregular),
-        multiplicative = quote(trend * seasonal * irregular),   # <- to adjust for X-11?
-        logadditive    = quote(trend * seasonal * irregular),
+        additive = quote(trend + seasonal + irregular),
+        multiplicative = quote(trend * seasonal * irregular), # <- to adjust for X-11?
+        logadditive = quote(trend * seasonal * irregular),
         pseudoadditive = quote(trend * (seasonal + irregular - 1)),
         rlang::parse_expr("f(trend, seasonal, irregular)")
     )
     sa_expr <- switch(
         mode,
-        additive       = quote(trend + irregular),
-        multiplicative = quote(trend * irregular),              # <- idem
-        logadditive    = quote(trend * irregular),
+        additive = quote(trend + irregular),
+        multiplicative = quote(trend * irregular), # <- idem
+        logadditive = quote(trend * irregular),
         pseudoadditive = quote(trend * irregular),
         rlang::parse_expr("f(trend, irregular)")
     )
@@ -98,7 +102,8 @@ components.jd3_sa_model <- function(object, ...){
     )
 
     dcmp <- fabletools::as_dable(
-        out, method = object$engine$method,
+        out,
+        method = object$engine$method,
         resp = !!sym(object$resp),
         seasons = list(seasonal = "year"),
         aliases = aliases
@@ -115,7 +120,6 @@ model_sum.jd3_model <- function(x) {
 }
 
 
-
 #' @keywords internal
 #' @noRd
 get_fixed_coefficients <- function(spec) {
@@ -128,25 +132,26 @@ get_fixed_coefficients <- function(spec) {
     res <- NULL
     ud_td <-
         ud_lpy <-
-        ud_easter <-
-        ud_out <-
-        ud_ramps <-
-        ud_users <-
-        NULL
+            ud_easter <-
+                ud_out <-
+                    ud_ramps <-
+                        ud_users <-
+                            NULL
 
     if (length(spec$regression$td$users) > 0) {
         ud_td <- tibble::tibble(
             term = spec$regression$td$users,
-            estimate = unlist(spec$regression$td$tdcoefficients["value",]),
+            estimate = unlist(spec$regression$td$tdcoefficients["value", ]),
             std.error = NA_real_,
             statistic = NA_real_,
             p.value = NA_real_
         )
-        ud_td <- ud_td[unlist(spec$regression$td$tdcoefficients["type",]) == "FIXED",]
-
+        ud_td <- ud_td[unlist(spec$regression$td$tdcoefficients["type", ]) == "FIXED", ]
     }
-    if (! (is.null(spec$regression$td$lpcoefficient) ||
-           spec$regression$td$lpcoefficient$type != "FIXED")) {
+    if (
+        !(is.null(spec$regression$td$lpcoefficient) ||
+            spec$regression$td$lpcoefficient$type != "FIXED")
+    ) {
         ud_lpy <- tibble::tibble(
             term = "Leap year",
             estimate = spec$regression$td$lpcoefficient$value,
@@ -155,8 +160,10 @@ get_fixed_coefficients <- function(spec) {
             p.value = NA_real_
         )
     }
-    if (! (is.null(spec$regression$easter$coef) ||
-           spec$regression$easter$coef$type != "FIXED")) {
+    if (
+        !(is.null(spec$regression$easter$coef) ||
+            spec$regression$easter$coef$type != "FIXED")
+    ) {
         ud_easter <- tibble::tibble(
             term = "easter",
             estimate = spec$regression$easter$coef$value,
@@ -169,43 +176,51 @@ get_fixed_coefficients <- function(spec) {
     ud_out <- get_fixed_outliers(spec)
 
     if (length(spec$regression$ramps) > 0) {
-        ud_ramps <- do.call(rbind, lapply(spec$regression$ramps, function(ramp){
-            if (is.null(ramp$coef) || ramp$coef$type != "FIXED") {
-                NULL
-            } else {
-                tibble::tibble(
-                    term = ramp$name,
-                    estimate = ramp$coef$value,
-                    std.error = NA_real_,
-                    statistic = NA_real_,
-                    p.value = NA_real_
-                )
-            }
-        }))
+        ud_ramps <- do.call(
+            rbind,
+            lapply(spec$regression$ramps, function(ramp) {
+                if (is.null(ramp$coef) || ramp$coef$type != "FIXED") {
+                    NULL
+                } else {
+                    tibble::tibble(
+                        term = ramp$name,
+                        estimate = ramp$coef$value,
+                        std.error = NA_real_,
+                        statistic = NA_real_,
+                        p.value = NA_real_
+                    )
+                }
+            })
+        )
     }
     if (length(spec$regression$users) > 0) {
-        ud_users <- do.call(rbind, lapply(spec$regression$users, function(x){
-            if (is.null(x$coef) || x$coef$type != "FIXED") {
-                NULL
-            } else {
-                tibble::tibble(
-                    term = x$name,
-                    estimate = x$coef$value,
-                    std.error = NA_real_,
-                    statistic = NA_real_,
-                    p.value = NA_real_
-                )
-            }
-        }))
+        ud_users <- do.call(
+            rbind,
+            lapply(spec$regression$users, function(x) {
+                if (is.null(x$coef) || x$coef$type != "FIXED") {
+                    NULL
+                } else {
+                    tibble::tibble(
+                        term = x$name,
+                        estimate = x$coef$value,
+                        std.error = NA_real_,
+                        statistic = NA_real_,
+                        p.value = NA_real_
+                    )
+                }
+            })
+        )
     }
 
     all_var <- rbind(ud_td, ud_lpy, ud_easter, ud_out, ud_ramps, ud_users)
 
-    if (is.null(all_var)){
+    if (is.null(all_var)) {
         tibble::tibble(
             term = character(),
-            estimate = double(), std.error = double(),
-            statistic = double(), p.value = double()
+            estimate = double(),
+            std.error = double(),
+            statistic = double(),
+            p.value = double()
         )
     } else {
         all_var
@@ -213,13 +228,10 @@ get_fixed_coefficients <- function(spec) {
 }
 #' @keywords internal
 #' @noRd
-get_arima_coef <- function(jres){
+get_arima_coef <- function(jres) {
     coef_arima <- rjd3toolkit::user_defined(
         jres,
-        c("arima.theta(*)",
-          "arima.phi(*)",
-          "arima.btheta(*)",
-          "arima.bphi(*)")
+        c("arima.theta(*)", "arima.phi(*)", "arima.btheta(*)", "arima.bphi(*)")
     )
     for (i in seq_along(coef_arima)) {
         if (!is.null(coef_arima[[i]])) {
@@ -230,23 +242,27 @@ get_arima_coef <- function(jres){
                 coef_arima[[i]]
             )
             colnames(coef_arima[[i]]) <- c(
-                "term", "estimate", "std.error",
-                "statistic", "p.value"
+                "term",
+                "estimate",
+                "std.error",
+                "statistic",
+                "p.value"
             )
         }
     }
     coef_arima <- do.call(rbind, coef_arima)
     rownames(coef_arima) <- NULL
-    if (is.null(coef_arima)){
+    if (is.null(coef_arima)) {
         tibble::tibble(
             term = character(),
-            estimate = double(), std.error = double(),
-            statistic = double(), p.value = double()
+            estimate = double(),
+            std.error = double(),
+            statistic = double(),
+            p.value = double()
         )
     } else {
         tibble::as_tibble(coef_arima)
     }
-
 }
 #' @rdname jd3_model_methods
 #' @export
@@ -269,33 +285,37 @@ tidy.jd3_model <- function(x, ...) {
     term <- res_rjd[["regression.details.description"]]
     term[term == "const"] <- "Constant"
     term_glob <- res_rjd[["regression.description"]]
-    est  <- res_rjd[["regression.details.coefficients"]]
-    cov  <- res_rjd[["regression.details.covar"]]
-    cov_ar  <- res_rjd[["regression.ml.pcovar"]]
-    df   <- res_rjd[["likelihood.df"]]
+    est <- res_rjd[["regression.details.coefficients"]]
+    cov <- res_rjd[["regression.details.covar"]]
+    cov_ar <- res_rjd[["regression.ml.pcovar"]]
+    df <- res_rjd[["likelihood.df"]]
 
     coef_arima <- get_arima_coef(jres)
 
-    if (length(term_glob) == 0 && nrow(coef_arima) == 0)  {
+    if (length(term_glob) == 0 && nrow(coef_arima) == 0) {
         return(
             tibble::tibble(
                 term = character(),
-                estimate = double(), std.error = double(),
-                statistic = double(), p.value = double()
+                estimate = double(),
+                std.error = double(),
+                statistic = double(),
+                p.value = double()
             )
         )
     }
     fixed_coeff <- get_fixed_coefficients(x$spec)
-    if (!is.null(fixed_coeff)){
+    if (!is.null(fixed_coeff)) {
         fixed_coeff <-
-            fixed_coeff[fixed_coeff$term %in% setdiff(term_glob, term),]
+            fixed_coeff[fixed_coeff$term %in% setdiff(term_glob, term), ]
     }
-    se   <- sqrt(diag(as.matrix(cov)))
+    se <- sqrt(diag(as.matrix(cov)))
     t <- est / se
 
     est_coeff <- tibble::tibble(
         term = as.character(term),
-        estimate = est, std.error = se, statistic = t,
+        estimate = est,
+        std.error = se,
+        statistic = t,
         p.value = 2 * stats::pt(abs(t), df, lower.tail = FALSE)
     )
 
@@ -309,11 +329,12 @@ tidy.jd3_model <- function(x, ...) {
 #' @rdname jd3_model_methods
 #' @export
 report.jd3_model <- function(
-        object,
-        digits = max(3L, getOption("digits") - 3L),
-        signif.stars = getOption("show.signif.stars"),
-        thresholds_pval = getOption("fable.rjd3.thresholds_pval"),
-        ...) {
+    object,
+    digits = max(3L, getOption("digits") - 3L),
+    signif.stars = getOption("show.signif.stars"),
+    thresholds_pval = getOption("fable.rjd3.thresholds_pval"),
+    ...
+) {
     jres <- get_jres(object)
     arima_model <- jget_arima_model(jres)
     # a data frame, not a tibble: the terms are used as row names below, and
@@ -339,11 +360,15 @@ report.jd3_model <- function(
     if (nrow(reg_coef) == 0L) {
         cat("No coefficient\n")
     } else {
-        cat(utils::capture.output(
-            stats::printCoefmat(
-                reg_coef, digits = digits,
-                signif.stars = signif.stars, na.print = "NA"
-            )),
+        cat(
+            utils::capture.output(
+                stats::printCoefmat(
+                    reg_coef,
+                    digits = digits,
+                    signif.stars = signif.stars,
+                    na.print = "NA"
+                )
+            ),
             sep = "\n"
         )
     }
@@ -351,15 +376,18 @@ report.jd3_model <- function(
     cat("\n")
     lb <- rjd3toolkit::result(jres, "residuals.lb")$pvalue
     normality <- rjd3toolkit::result(jres, "residuals.doornikhansen")$pvalue
-    cat("Tests on residuals:",
+    cat(
+        "Tests on residuals:",
         sprintf(
             "Independence (Ljung-Box: %s, %.3f);",
             thresholds(lb, thresholds_pval),
-            lb),
+            lb
+        ),
         sprintf(
             "Normality (Doornik-Hansen: %s, %.3f)",
             thresholds(normality, thresholds_pval),
-            normality)
+            normality
+        )
     )
 
     if (inherits(object, "X13")) {
@@ -367,52 +395,64 @@ report.jd3_model <- function(
         qm2 <- rjd3toolkit::result(jres, "m-statistics.q-m2")
         sf <- rjd3toolkit::result(jres, "decomposition.seasonal-filters")
         tf <- rjd3toolkit::result(jres, "decomposition.d7-trend-filter")
-        cat("\nFilters: ", sf,", H-",tf,"; ", sep = "")
+        cat("\nFilters: ", sf, ", H-", tf, "; ", sep = "")
         cat(sprintf(
             "M-Statistics: q (%s, %.3f); q-m2 (%s, %.3f)\n",
-            ifelse(q <= 1, "Good", "Bad"), q,
-            ifelse(qm2 <= 1, "Good", "Bad"), qm2))
+            ifelse(q <= 1, "Good", "Bad"),
+            q,
+            ifelse(qm2 <= 1, "Good", "Bad"),
+            qm2
+        ))
     } else if (inherits(object, "TRAMOSEATS")) {
         seas_var <- rjd3toolkit::result(jres, "seats.svar-pvalue")
         irr_var <- rjd3toolkit::result(jres, "seats.ivar-pvalue")
         seas_irr_corr <- rjd3toolkit::result(jres, "seats.sicorr-pvalue")
         cat("\n")
-    cat("Seats variance/cross-corr.:",
-        sprintf(
-            "seas (%s, %.3f); irr (%s, %.3f); seas/irr (%s, %.3f)",
-            thresholds(seas_var, thresholds_pval), seas_var,
-            thresholds(irr_var, thresholds_pval), irr_var,
-            thresholds(seas_irr_corr, thresholds_pval), seas_irr_corr
+        cat(
+            "Seats variance/cross-corr.:",
+            sprintf(
+                "seas (%s, %.3f); irr (%s, %.3f); seas/irr (%s, %.3f)",
+                thresholds(seas_var, thresholds_pval),
+                seas_var,
+                thresholds(irr_var, thresholds_pval),
+                irr_var,
+                thresholds(seas_irr_corr, thresholds_pval),
+                seas_irr_corr
+            )
         )
-    )
     }
     if (inherits(object, "jd3_sa_model")) {
         qs <- rjd3toolkit::result(jres, "diagnostics.seas-sa-qs")$pvalue
         ftest <- rjd3toolkit::result(jres, "diagnostics.seas-sa-f")$pvalue
         cbt <- rjd3toolkit::result(jres, "diagnostics.seas-sa-combined")
         cbt_lasty <- rjd3toolkit::result(jres, "diagnostics.seas-sa-combined3")
-        cat("Tests on SA:",
+        cat(
+            "Tests on SA:",
             sprintf(
                 "QS (%s, %.3f);",
                 thresholds(qs, thresholds_pval),
-                qs),
+                qs
+            ),
             sprintf(
                 "F-test (%s, %.3f)",
                 thresholds(ftest, thresholds_pval),
-                ftest)
+                ftest
+            )
         )
         cat("\n")
         cat(sprintf(
             "Combined test on SA: %s (last years: %s)",
-            cbt, cbt_lasty
+            cbt,
+            cbt_lasty
         ))
-        if (rjd3toolkit::result(jres, "period") == 12){
+        if (rjd3toolkit::result(jres, "period") == 12) {
             ftest_td <- rjd3toolkit::result(jres, "diagnostics.td-sa-all")$pvalue
             cat("\n")
             cat(sprintf(
                 "Residual trading days on SA (F-test): %s (%.3f)",
                 thresholds(ftest_td, thresholds_pval),
-                ftest_td))
+                ftest_td
+            ))
         }
     }
     invisible(object)
@@ -540,7 +580,7 @@ interpolate.jd3_model <- function(object, new_data = NULL, specials = NULL, ...)
         if (!identical(new_data[[idx]], out[[idx]])) {
             abort("`new_data` must cover the same dates as the data used to fit the model.")
         }
-        out <- new_data           # keep what the user passed, e.g. extra columns
+        out <- new_data # keep what the user passed, e.g. extra columns
     }
     resp <- tsibble::measured_vars(object$data)[1]
     miss <- is.na(out[[resp]])
@@ -553,7 +593,8 @@ interpolate.jd3_model <- function(object, new_data = NULL, specials = NULL, ...)
         # `yc` can be shorter than the series (e.g. series span): align it
         interpolate_d <- as.numeric(stats::window(
             interpolate_d,
-            start = stats::start(object$y), end = stats::end(object$y),
+            start = stats::start(object$y),
+            end = stats::end(object$y),
             extend = TRUE
         ))
         out[[resp]][miss] <- interpolate_d[miss]
@@ -567,21 +608,29 @@ interpolate.jd3_model <- function(object, new_data = NULL, specials = NULL, ...)
 #' @keywords internal
 #' @noRd
 jd3_refit_impl <- function(
-        object, .data,
-        policy = c(
-            "Fixed",
-            "FreeParameters", "Complete",
-            "Outliers_StochasticComponent", "Outliers",
-            "FixedParameters", "FixedAutoRegressiveParameters",
-            "Current"
-        ),
-        period = 0,
-        start = NULL,
-        end = NULL
+    object,
+    .data,
+    policy = c(
+        "Fixed",
+        "FreeParameters",
+        "Complete",
+        "Outliers_StochasticComponent",
+        "Outliers",
+        "FixedParameters",
+        "FixedAutoRegressiveParameters",
+        "Current"
+    ),
+    period = 0,
+    start = NULL,
+    end = NULL
 ) {
     prep <- tsibble_to_ts(.data)
     spec <- jd3_refresh_spec(
-        object, policy, period, start, end
+        object,
+        policy,
+        period,
+        start,
+        end
     )
     jres <- run_jd3(object$engine, prep$ts, spec, object$context)
 
@@ -591,7 +640,7 @@ jd3_refit_impl <- function(
         spec = spec,
         ref_spec = object$ref_spec,
         context = object$context,
-        engine =  object$engine,
+        engine = object$engine,
         name = class(object)[1],
         extra_class = class(object)[-1]
     )
@@ -605,39 +654,47 @@ jd3_result_spec <- function(object) {
     if (is.null(object$cache$result_spec)) {
         jfun <- object$engine$jfun
         rfun <- substr(jfun, 2, nchar(jfun))
-        est_fun    <- pkg_fun(rfun, object$engine$pkg)
+        est_fun <- pkg_fun(rfun, object$engine$pkg)
         object$cache$result_spec <- est_fun(
             ts = object$y,
             spec = object$spec,
             context = object$context
         )$result_spec
-
     }
     object$cache$result_spec
 }
 #' @keywords internal
 #' @noRd
 jd3_refresh_spec <- function(
-        object,
-        policy = c(
-            "Fixed",
-            "FreeParameters", "Complete",
-            "Outliers_StochasticComponent", "Outliers",
-            "FixedParameters", "FixedAutoRegressiveParameters",
-            "Current"
-        ),
-        period = 0,
-        start = NULL,
-        end = NULL
+    object,
+    policy = c(
+        "Fixed",
+        "FreeParameters",
+        "Complete",
+        "Outliers_StochasticComponent",
+        "Outliers",
+        "FixedParameters",
+        "FixedAutoRegressiveParameters",
+        "Current"
+    ),
+    period = 0,
+    start = NULL,
+    end = NULL
 ) {
-    choices <- c("FreeParameters", "Complete", "Outliers_StochasticComponent",
-                 "Outliers", "FixedParameters", "FixedAutoRegressiveParameters",
-                 "Fixed", "Current")
+    choices <- c(
+        "FreeParameters",
+        "Complete",
+        "Outliers_StochasticComponent",
+        "Outliers",
+        "FixedParameters",
+        "FixedAutoRegressiveParameters",
+        "Fixed",
+        "Current"
+    )
     matched_idx <- which(tolower(policy)[1] == tolower(choices))
 
     if (length(matched_idx) == 0) {
-        stop(sprintf("Argument 'policy' invalid. Accepted values: %s",
-                     paste(choices, collapse = ", ")))
+        stop(sprintf("Argument 'policy' invalid. Accepted values: %s", paste(choices, collapse = ", ")))
     }
     policy <- choices[matched_idx]
     refresh_fun <- pkg_fun(object$engine$refresh_fun, object$engine$pkg)
@@ -654,42 +711,59 @@ jd3_refresh_spec <- function(
 #' @rdname jd3_model_methods_extra
 #' @export
 refit.jd3_model <- function(
-        object, new_data, specials = NULL,
-        policy = c(
-            "Fixed",
-            "FreeParameters", "Complete",
-            "Outliers_StochasticComponent", "Outliers",
-            "FixedParameters", "FixedAutoRegressiveParameters",
-            "Current"
-        ),
-        period = 0,
-        start = NULL,
-        end = NULL,
-        ...
+    object,
+    new_data,
+    specials = NULL,
+    policy = c(
+        "Fixed",
+        "FreeParameters",
+        "Complete",
+        "Outliers_StochasticComponent",
+        "Outliers",
+        "FixedParameters",
+        "FixedAutoRegressiveParameters",
+        "Current"
+    ),
+    period = 0,
+    start = NULL,
+    end = NULL,
+    ...
 ) {
     jd3_refit_impl(
-        object = object, .data = new_data, policy = policy,
-        period = period, start = start, end = end
+        object = object,
+        .data = new_data,
+        policy = policy,
+        period = period,
+        start = start,
+        end = end
     )
 }
 
 #' @rdname jd3_model_methods_extra
 #' @export
 stream.jd3_model <- function(
-        object, new_data, specials = NULL,
-        policy = c(
-            "Fixed",
-            "FreeParameters", "Complete",
-            "Outliers_StochasticComponent", "Outliers",
-            "FixedParameters", "FixedAutoRegressiveParameters",
-            "Current"
-        ),
-        period = 0, start = NULL, end = NULL, ...
+    object,
+    new_data,
+    specials = NULL,
+    policy = c(
+        "Fixed",
+        "FreeParameters",
+        "Complete",
+        "Outliers_StochasticComponent",
+        "Outliers",
+        "FixedParameters",
+        "FixedAutoRegressiveParameters",
+        "Current"
+    ),
+    period = 0,
+    start = NULL,
+    end = NULL,
+    ...
 ) {
-    idx  <- tsibble::index_var(object$data)
+    idx <- tsibble::index_var(object$data)
     resp <- object$resp
-    old  <- tibble::as_tibble(object$data)[c(idx, resp)]
-    new  <- tibble::as_tibble(new_data)[c(idx, resp)]
+    old <- tibble::as_tibble(object$data)[c(idx, resp)]
+    new <- tibble::as_tibble(new_data)[c(idx, resp)]
 
     # the new observations must follow the series immediately
     if (min(new[[idx]]) != max(old[[idx]]) + jd3_step_units(old[[idx]])) {
@@ -697,7 +771,11 @@ stream.jd3_model <- function(
     }
     full <- tsibble::as_tsibble(rbind(old, new), index = idx)
     jd3_refit_impl(
-        object = object, .data = full, policy = policy,
-        period = period, start = start, end = end
+        object = object,
+        .data = full,
+        policy = policy,
+        period = period,
+        start = start,
+        end = end
     )
 }

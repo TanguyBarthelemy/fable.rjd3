@@ -44,7 +44,7 @@ jd3_indicator <- function(object, id, ...) UseMethod("jd3_indicator")
 #' @export
 jd3_indicator.jd3_model <- function(object, id, drop = TRUE, ...) {
     res <- rjd3toolkit::user_defined(get_jres(object), id)
-    out <- lapply(id, function(i) res[[i]])     # by name; NULL if unknown
+    out <- lapply(id, function(i) res[[i]]) # by name; NULL if unknown
     if (is.null(names(id))) {
         names(out) <- id
     }
@@ -69,52 +69,63 @@ jd3_indicator.mdl_df <- function(object, id, simplify = TRUE, drop = TRUE, ...) 
         names(out) <- id
         return(out)
     }
-    mv   <- fabletools::mable_vars(object)
+    mv <- fabletools::mable_vars(object)
     keys <- tibble::as_tibble(object)[setdiff(names(object), mv)]
 
     # one entry per (model column, row of the mable)
-    items <- unlist(lapply(mv, function(m) {
-        lapply(seq_along(object[[m]]), function(i) {
-            list(i = i, model = m,
-                 value = jd3_indicator(jd3_model(object[[m]][[i]]), id))
-        })
-    }), recursive = FALSE)
+    items <- unlist(
+        lapply(mv, function(m) {
+            lapply(seq_along(object[[m]]), function(i) {
+                list(i = i, model = m, value = jd3_indicator(jd3_model(object[[m]][[i]]), id))
+            })
+        }),
+        recursive = FALSE
+    )
     vals <- lapply(items, `[[`, "value")
 
     # one row (or n rows) of keys + .model + id for the entry `it`
     head_cols <- function(it, n = 1L) {
         out <- keys[rep(it$i, n), , drop = FALSE]
         out$.model <- it$model
-        out$id     <- id
+        out$id <- id
         out
     }
 
     if (simplify) {
         # numbers or strings
-        if (all(vapply(vals, function(v)
-            (is.numeric(v) || is.character(v)) && is.null(dim(v)) &&
-            !is.ts(v) && length(v) == 1L, logical(1)))) {
+        if (
+            all(vapply(
+                vals,
+                function(v) {
+                    (is.numeric(v) || is.character(v)) && is.null(dim(v)) && !is.ts(v) && length(v) == 1L
+                },
+                logical(1)
+            ))
+        ) {
             out <- do.call(rbind, lapply(items, head_cols))
             out$value <- unlist(vals)
             return(out)
         }
         # univariate time series: long format
         if (all(vapply(vals, function(v) is.ts(v) && is.null(dim(v)), logical(1)))) {
-            out <- do.call(rbind, lapply(seq_along(items), function(k) {
-                d   <- ts_to_tbl(vals[[k]])
-                res <- head_cols(items[[k]], nrow(d))
-                res$index <- d[[1]]
-                res$value <- d[[2]]
-                res
-            }))
+            out <- do.call(
+                rbind,
+                lapply(seq_along(items), function(k) {
+                    d <- ts_to_tbl(vals[[k]])
+                    res <- head_cols(items[[k]], nrow(d))
+                    res$index <- d[[1]]
+                    res$value <- d[[2]]
+                    res
+                })
+            )
             return(out)
         }
         # tests
         if (all(vapply(vals, inherits, logical(1), what = "JD3_TEST"))) {
             out <- do.call(rbind, lapply(items, head_cols))
-            out$statistic <- vapply(vals, function(v) as.numeric(v$value),  numeric(1))
-            out$p.value   <- vapply(vals, function(v) as.numeric(v$pvalue), numeric(1))
-            out$distribution   <- vapply(vals, attr, character(1), which = "distribution")
+            out$statistic <- vapply(vals, function(v) as.numeric(v$value), numeric(1))
+            out$p.value <- vapply(vals, function(v) as.numeric(v$pvalue), numeric(1))
+            out$distribution <- vapply(vals, attr, character(1), which = "distribution")
             return(out)
         }
     }
@@ -127,15 +138,14 @@ jd3_indicator.mdl_df <- function(object, id, simplify = TRUE, drop = TRUE, ...) 
 #' @keywords internal
 #' @noRd
 jd3_flatten <- function(v, name) {
-    if (is.null(v)){
+    if (is.null(v)) {
         NULL
     } else if (is.numeric(v) && is.null(dim(v)) && !is.ts(v) && length(v) == 1L) {
         return(setNames(list(as.numeric(v)), name))
     } else if (inherits(v, "JD3_TEST")) {
         # JD3_TEST: value and pvalue (CHECK)
-        return(setNames(list(as.numeric(v$value), as.numeric(v$pvalue)),
-                               paste0(name, c("_stat", "_pvalue"))))
-    } else if (is.character(v) && length(v) == 1L){
+        return(setNames(list(as.numeric(v$value), as.numeric(v$pvalue)), paste0(name, c("_stat", "_pvalue"))))
+    } else if (is.character(v) && length(v) == 1L) {
         return(setNames(list(v), name))
     } else {
         # series, matrices

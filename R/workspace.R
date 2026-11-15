@@ -7,29 +7,35 @@ jd3_fit_item <- function(jsai, sap, name, ctx) {
     res <- rjd3workspace::get_result_specification(jsai)
 
     # CHECK the class names of the specifications
-    method <- if (inherits(est, "JD3_X13_SPEC")) X13
-    else if (inherits(est, "JD3_TRAMOSEATS_SPEC")) TRAMOSEATS
-    else NULL
+    method <- if (inherits(est, "JD3_X13_SPEC")) {
+        X13
+    } else if (inherits(est, "JD3_TRAMOSEATS_SPEC")) {
+        TRAMOSEATS
+    } else {
+        NULL
+    }
     if (is.null(method)) {
-        warning(sprintf("SA-item `%s` of `%s` skipped: unsupported specification (%s).",
-                        name, sap, class(est)[1]))
+        warning(sprintf("SA-item `%s` of `%s` skipped: unsupported specification (%s).", name, sap, class(est)[1]))
         return(NULL)
     }
 
-    y   <- rjd3workspace::get_raw_data(jsai)                  # ts (CHECK)
-    dat <- ts_to_tbl(y)                                       # columns: index, value
-    dat$sap    <- sap
+    y <- rjd3workspace::get_raw_data(jsai) # ts (CHECK)
+    dat <- ts_to_tbl(y) # columns: index, value
+    dat$sap <- sap
     dat$series <- name
     dat <- tsibble::as_tsibble(dat, index = "index", key = c("sap", "series"))
 
     # one model() call per item: X13(spec = ) takes ONE spec for the whole tsibble
     mb <- fabletools::model(
-        dat, sa = method(value, spec = est, ref_spec = ref, context = ctx)
+        dat,
+        sa = method(value, spec = est, ref_spec = ref, context = ctx)
     )
 
     # the result spec is already known: avoids a re-estimation at the first refit()
     fit <- jd3_model(mb$sa[[1]])
-    if (inherits(fit, "jd3_model")) fit$cache$result_spec <- res
+    if (inherits(fit, "jd3_model")) {
+        fit$cache$result_spec <- res
+    }
     mb
 }
 utils::globalVariables("value")
@@ -58,21 +64,25 @@ utils::globalVariables("value")
 #' @export
 import_jws <- function(file, compute = TRUE) {
     jws <- rjd3workspace::jws_open(file)
-    if (compute) rjd3workspace::jws_compute(jws)
-    ctx <- rjd3workspace::get_context(jws)            # shared by all SA-processings
+    if (compute) {
+        rjd3workspace::jws_compute(jws)
+    }
+    ctx <- rjd3workspace::get_context(jws) # shared by all SA-processings
 
     fits <- list()
     for (i in seq_len(rjd3workspace::ws_sap_count(jws))) {
         jsap <- rjd3workspace::jws_sap(jws, i)
-        sap  <- rjd3workspace::sap_name(jsap)
-        nms  <- rjd3workspace::sap_sai_names(jsap)
+        sap <- rjd3workspace::sap_name(jsap)
+        nms <- rjd3workspace::sap_sai_names(jsap)
         for (j in seq_len(rjd3workspace::sap_sai_count(jsap))) {
             jsai <- rjd3workspace::jsap_sai(jsap, j)
             fits[[length(fits) + 1L]] <- jd3_fit_item(jsai, sap, nms[j], ctx)
         }
     }
     fits <- fits[lengths(fits) > 0]
-    if (length(fits) == 0L) abort("No supported SA-item found in the workspace.")
+    if (length(fits) == 0L) {
+        abort("No supported SA-item found in the workspace.")
+    }
 
     out <- dplyr::bind_rows(fits)
     if (!inherits(out, "mdl_df")) {
@@ -108,7 +118,7 @@ jd3_slug <- function(x) gsub("[^A-Za-z0-9]+", "_", x)
 #' @noRd
 jd3_replace_ids <- function(x, map) {
     if (is.list(x)) {
-        x[] <- lapply(x, jd3_replace_ids, map = map)   # keeps names and attributes
+        x[] <- lapply(x, jd3_replace_ids, map = map) # keeps names and attributes
         return(x)
     }
     if (is.character(x)) {
@@ -124,7 +134,9 @@ jd3_replace_ids <- function(x, map) {
 jd3_context_vars <- function(ctx) {
     rows <- lapply(names(ctx$variables), function(g) {
         v <- names(ctx$variables[[g]])
-        if (length(v) == 0L) return(NULL)
+        if (length(v) == 0L) {
+            return(NULL)
+        }
         data.frame(group = g, name = v, id = paste(g, v, sep = "."), stringsAsFactors = FALSE)
     })
     do.call(rbind, rows)
@@ -155,7 +167,7 @@ jd3_unify_contexts <- function(items) {
         vv <- jd3_context_vars(ctx)
         for (k in seq_len(NROW(vv))) {
             val <- ctx$variables[[vv$group[k]]][[vv$name[k]]]
-            id  <- vv$id[k]
+            id <- vv$id[k]
             if (!any(vapply(values[[id]], identical, logical(1), y = val))) {
                 values[[id]] <- c(values[[id]], list(val))
             }
@@ -166,16 +178,16 @@ jd3_unify_contexts <- function(items) {
     # renaming of the conflicting variables, model by model
     all_vars <- list()
     for (k in seq_along(items)) {
-        it   <- items[[k]]
-        ctx  <- ctxs[[k]]
+        it <- items[[k]]
+        ctx <- ctxs[[k]]
         spec <- it$model$spec
-        ref  <- it$model$ref_spec
-        map  <- character()
-        vv   <- jd3_context_vars(ctx)
+        ref <- it$model$ref_spec
+        map <- character()
+        vv <- jd3_context_vars(ctx)
         for (r in seq_len(NROW(vv))) {
             if (vv$id[r] %in% conflicts) {
                 new <- paste(vv$name[r], jd3_slug(it$sap), jd3_slug(it$series), sep = "_")
-                nm  <- names(ctx$variables[[vv$group[r]]])
+                nm <- names(ctx$variables[[vv$group[r]]])
                 nm[nm == vv$name[r]] <- new
                 names(ctx$variables[[vv$group[r]]]) <- nm
                 map[vv$id[r]] <- paste(vv$group[r], new, sep = ".")
@@ -196,19 +208,24 @@ jd3_unify_contexts <- function(items) {
             #     }
             # }
         }
-        items[[k]]$spec     <- spec
+        items[[k]]$spec <- spec
         items[[k]]$ref_spec <- ref
-        items[[k]]$context  <- ctx
-        items[[k]]$renamed  <- renamed
+        items[[k]]$context <- ctx
+        items[[k]]$renamed <- renamed
 
         for (g in names(ctx$variables)) {
-            if (is.null(all_vars[[g]])) all_vars[[g]] <- list()
-            for (v in names(ctx$variables[[g]])) all_vars[[g]][[v]] <- ctx$variables[[g]][[v]]
+            if (is.null(all_vars[[g]])) {
+                all_vars[[g]] <- list()
+            }
+            for (v in names(ctx$variables[[g]])) {
+                all_vars[[g]][[v]] <- ctx$variables[[g]][[v]]
+            }
         }
     }
 
     context <- if (length(cal) || length(all_vars)) {
-        rjd3toolkit::modelling_context(                  # CHECK argument names
+        rjd3toolkit::modelling_context(
+            # CHECK argument names
             calendars = if (length(cal)) cal else NULL,
             variables = if (length(all_vars)) all_vars else NULL
         )
@@ -220,9 +237,9 @@ jd3_unify_contexts <- function(items) {
 #' @keywords internal
 #' @noRd
 jd3_collect_models <- function(mb, sap, series) {
-    mv   <- fabletools::mable_vars(mb)
+    mv <- fabletools::mable_vars(mb)
     keys <- tibble::as_tibble(mb)[setdiff(names(mb), mv)]
-    out  <- list()
+    out <- list()
     for (m in mv) {
         for (i in seq_along(mb[[m]])) {
             fit <- jd3_model(mb[[m]][[i]])
@@ -231,17 +248,23 @@ jd3_collect_models <- function(mb, sap, series) {
                 next
             }
             sap_nm <- if (sap %in% names(keys)) as.character(keys[[sap]][i]) else "SAProcessing-1"
-            other  <- setdiff(names(keys), sap)
+            other <- setdiff(names(keys), sap)
             sai_nm <- if (series %in% names(keys)) {
                 as.character(keys[[series]][i])
             } else if (length(other)) {
                 paste(vapply(other, function(k) as.character(keys[[k]][i]), ""), collapse = "_")
-            } else fit$resp
-            if (length(mv) > 1L) sai_nm <- paste(sai_nm, m, sep = "_")   # several model columns
+            } else {
+                fit$resp
+            }
+            if (length(mv) > 1L) {
+                sai_nm <- paste(sai_nm, m, sep = "_")
+            } # several model columns
             out[[length(out) + 1L]] <- list(sap = sap_nm, series = sai_nm, model = fit)
         }
     }
-    if (length(out) == 0L) abort("No fable.rjd3 model found in the mable.")
+    if (length(out) == 0L) {
+        abort("No fable.rjd3 model found in the mable.")
+    }
     out
 }
 
@@ -271,23 +294,28 @@ jd3_collect_models <- function(mb, sap, series) {
 #' export_jws(mb, tempfile(fileext = ".xml"))
 #' @export
 export_jws <- function(
-        mb, file, replace = FALSE, sap = "sap", series = "series"
+    mb,
+    file,
+    replace = FALSE,
+    sap = "sap",
+    series = "series"
 ) {
     if (file.exists(file) && !replace) {
         abort(sprintf("`%s` already exists. Use `replace = TRUE` to overwrite it.", file))
     }
-    prep  <- jd3_unify_contexts(jd3_collect_models(mb, sap, series))
+    prep <- jd3_unify_contexts(jd3_collect_models(mb, sap, series))
     items <- prep$items
 
-    jws  <- rjd3workspace::jws_new(prep$context)
-    jsap <- list()                                    # one SA-processing per sap name
+    jws <- rjd3workspace::jws_new(prep$context)
+    jsap <- list() # one SA-processing per sap name
     for (it in items) {
         if (is.null(jsap[[it$sap]])) {
             jsap[[it$sap]] <- rjd3workspace::jws_sap_new(jws, it$sap)
         }
         sp <- jsap[[it$sap]]
         rjd3workspace::add_sa_item(sp, name = it$series, x = it$model$y, spec = it$spec)
-        if (!is.null(it$ref_spec)) {                    # reference spec of the new SA-item
+        if (!is.null(it$ref_spec)) {
+            # reference spec of the new SA-item
             idx <- rjd3workspace::sap_sai_count(sp)
             rjd3workspace::set_reference_specification(sp, idx, it$ref_spec)
         }
@@ -295,4 +323,3 @@ export_jws <- function(
     rjd3workspace::save_workspace(jws, file, replace = replace, verbose = FALSE)
     invisible(file)
 }
-
