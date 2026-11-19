@@ -26,7 +26,8 @@ knitr::opts_chunk$set(
 
 `fable.rjd3` lets you seasonally adjust `tsibble` series with the JDemetra+ v3
 algorithms, using the [`fabletools`](https://fabletools.tidyverts.org/)
-modelling framework. Four models are available:
+modelling framework. Four models are available for monthly and quarterly
+(and more generally infra-annual) series:
 
 | Model | Algorithm | Decomposition |
 |:------|:----------|:--------------|
@@ -39,6 +40,10 @@ The fitted models keep the underlying **Java object**. The usual decomposition
 is available through `components()`, and *any* other JDemetra+ indicator
 (outliers, regression coefficients, diagnostics...) can be extracted with
 `jd3_indicator()`.
+
+High-frequency series (daily, hourly...) can be decomposed with the methods of
+`rjd3highfreq` (extended airline models, STL, X-11): see
+`vignette("high-frequency", package = "fable.rjd3")`.
 
 The package re-exports the main verbs of `fabletools` (`model()`,
 `components()`, `forecast()`, `glance()`, `tidy()`, `report()`...) and a few
