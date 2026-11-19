@@ -3,6 +3,7 @@
 \name{jd3_dictionary}
 \alias{jd3_dictionary}
 \alias{jd3_dictionary.jd3_model}
+\alias{jd3_dictionary.hf_model}
 \alias{jd3_dictionary.mdl_ts}
 \alias{jd3_dictionary.mdl_df}
 \title{List the indicators available in a fitted model}
@@ -11,12 +12,15 @@ jd3_dictionary(object, ...)
 
 \method{jd3_dictionary}{jd3_model}(object, ...)
 
+\method{jd3_dictionary}{hf_model}(object, ...)
+
 \method{jd3_dictionary}{mdl_ts}(object, ...)
 
 \method{jd3_dictionary}{mdl_df}(object, ...)
 }
 \arguments{
-\item{object}{A fitted mable (\code{mdl_df}), a \code{mdl_ts} or a \code{jd3_model}.}
+\item{object}{A fitted mable (\code{mdl_df}), a \code{mdl_ts} or a \code{jd3_model}
+(a \code{hf_model} gives an error).}
 
 \item{...}{Currently unused.}
 }
@@ -27,7 +31,9 @@ dictionary of the first model is returned.
 }
 \description{
 Wraps \code{\link[rjd3toolkit:dictionary]{rjd3toolkit::dictionary()}} on the Java result of the model. The
-returned ids can be passed to \code{\link[=jd3_indicator]{jd3_indicator()}}.
+returned ids can be passed to \code{\link[=jd3_indicator]{jd3_indicator()}}. Not available for the
+high-frequency models (\code{\link[=AIRLINE_DECOMPOSITION]{AIRLINE_DECOMPOSITION()}}, \code{\link[=MSTL]{MSTL()}}...), which keep no
+Java object.
 }
 \examples{
 \dontshow{if (rjd3jars::check_java_version(silent = TRUE)) withAutoprint(\{ # examplesIf}

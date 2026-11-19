@@ -26,9 +26,11 @@ specification is kept for the refresh policies (see \link{jd3_model_methods_extr
 }
 \examples{
 \dontshow{if (rjd3jars::check_java_version(silent = TRUE)) withAutoprint(\{ # examplesIf}
+\donttest{
 file <- system.file("workspaces", "workspace_test.xml", package = "rjd3workspace")
 mb <- import_jws(file)
 mb
+}
 \dontshow{\}) # examplesIf}
 }
 \seealso{

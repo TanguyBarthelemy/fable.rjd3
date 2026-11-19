@@ -13,7 +13,13 @@ TRAMO-SEATS (\code{\link[=TRAMOSEATS]{TRAMOSEATS()}}), and their pre-adjustment 
 and exported with \code{\link[=import_jws]{import_jws()}} and \code{\link[=export_jws]{export_jws()}}.
 }
 \details{
-Models store the underlying Java object, so any indicator available in
+High-frequency series (daily, hourly...) can be decomposed with the methods
+of \pkg{rjd3highfreq} (optional dependency): extended airline models
+(\code{\link[=AIRLINE_DECOMPOSITION]{AIRLINE_DECOMPOSITION()}}), STL (\code{\link[=MSTL]{MSTL()}}, \code{\link[=ISTL]{ISTL()}}, \code{\link[=STLPLUS]{STLPLUS()}}) and X-11
+(\code{\link[=X11PLUS]{X11PLUS()}}), with an optional pre-adjustment (see \link{hf_specials} and
+\link{hf_model_methods}).
+
+The JDemetra+ models store the underlying Java object, so any indicator available in
 JDemetra+ can be extracted with \code{\link[=jd3_indicator]{jd3_indicator()}} and listed with
 \code{\link[=jd3_dictionary]{jd3_dictionary()}}. The usual \code{fabletools} verbs work on the fitted
 mable: \link[=jd3_model_methods]{components()}, \link[=jd3_model_methods]{glance()},

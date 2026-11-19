@@ -16,6 +16,9 @@
 \alias{augment}
 \alias{interpolate}
 \alias{refit}
+\alias{ts_adjust}
+\alias{ts_interpolate}
+\alias{differences}
 \alias{as_tsibble}
 \alias{tsibble}
 \alias{yearmonth}
@@ -31,6 +34,8 @@ below to see their documentation.
   \item{fabletools}{\code{\link[fabletools:accuracy]{accuracy}}, \code{\link[fabletools:model]{model()}}, \code{\link[fabletools:model_sum]{model_sum()}}, \code{\link[fabletools:outliers]{outliers()}}, \code{\link[fabletools:report]{report()}}, \code{\link[fabletools:stream]{stream()}}}
 
   \item{generics}{\code{\link[generics:augment]{augment()}}, \code{\link[generics:components]{components()}}, \code{\link[generics:forecast]{forecast()}}, \code{\link[generics:glance]{glance()}}, \code{\link[generics:interpolate]{interpolate()}}, \code{\link[generics:refit]{refit()}}, \code{\link[generics:tidy]{tidy()}}}
+
+  \item{rjd3toolkit}{\code{\link[rjd3toolkit:differences]{differences()}}, \code{\link[rjd3toolkit:ts_adjust]{ts_adjust()}}, \code{\link[rjd3toolkit:ts_interpolate]{ts_interpolate()}}}
 
   \item{tsibble}{\code{\link[tsibble:as_tsibble]{as_tsibble()}}, \code{\link[tsibble:new_data]{new_data()}}, \code{\link[tsibble:tsibble]{tsibble()}}, \code{\link[tsibble:yearmonth]{yearmonth()}}, \code{\link[tsibble:yearquarter]{yearquarter()}}}
 }}

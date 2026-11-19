@@ -7,16 +7,23 @@
 jd3_model(x)
 }
 \arguments{
-\item{x}{A \code{mdl_ts} (e.g. \code{mb$x13[[1]]}) or a \code{jd3_model}.}
+\item{x}{A \code{mdl_ts} (e.g. \code{mb$x13[[1]]}), a \code{jd3_model} or a \code{hf_model}.}
 }
 \value{
-A \code{jd3_model} object: a list holding the data (a tsibble), the
+For \code{\link[=X13]{X13()}}, \code{\link[=TRAMOSEATS]{TRAMOSEATS()}}, \code{\link[=REGARIMA]{REGARIMA()}} and \code{\link[=TRAMO]{TRAMO()}}, a
+\code{jd3_model} object: a list holding the data (a tsibble), the
 series (\code{ts}), the final specification (\code{spec}), the reference
 specification (\code{ref_spec}), the modelling context, the engine, the name of
 the response and a cache for the Java result.
+
+For the high-frequency models (\code{\link[=AIRLINE_DECOMPOSITION]{AIRLINE_DECOMPOSITION()}}, \code{\link[=MSTL]{MSTL()}}...), a
+\code{hf_model} object: a list holding the data, the series, the periodicities,
+the transformation, the outputs of \pkg{rjd3highfreq} (\code{dec} for the
+decomposition and, with a pre-adjustment, \code{pre$est} for
+\code{rjd3highfreq::fractional_airline_estimation()}) and the components.
 }
 \description{
-Returns the \code{jd3_model} object stored in a fitted model. It is mostly useful
+Returns the model object stored in a fitted model. It is mostly useful
 for programming; \code{\link[=jd3_indicator]{jd3_indicator()}} and \code{\link[=jd3_dictionary]{jd3_dictionary()}} call it
 internally.
 }

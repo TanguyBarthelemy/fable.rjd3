@@ -24,19 +24,24 @@ series.}
 \item{...}{Other arguments passed by \code{forecast()} (e.g. \code{times}), ignored.}
 }
 \value{
-For a \code{jd3_model} or a \code{mdl_ts}, a tsibble with the \code{h} dates
+For a \code{jd3_model}, a \code{hf_model} or a \code{mdl_ts}, a tsibble with the \code{h} dates
 preceding the series and a distribution column \code{dist} (see
 \pkg{distributional}). For a mable, a tibble with the key columns, \code{.model},
 the dates and \code{dist}, one block per model. Use \code{mean()} or \code{median()} on
-\code{dist} to get a point backcast; the median equals JDemetra+'s backcast.
+\code{dist} to get a point backcast; for the JDemetra+ models, the median
+equals JDemetra+'s backcast.
 }
 \description{
 Backcasts the raw series, i.e. predicts the periods preceding its start,
 from the pre-adjustment model of a model fitted with \code{\link[=X13]{X13()}}, \code{\link[=TRAMOSEATS]{TRAMOSEATS()}},
-\code{\link[=REGARIMA]{REGARIMA()}} or \code{\link[=TRAMO]{TRAMO()}}. \pkg{fabletools} has no backcast generic, so this function
+\code{\link[=REGARIMA]{REGARIMA()}} or \code{\link[=TRAMO]{TRAMO()}}, or from the airline model of
+\code{\link[=AIRLINE_DECOMPOSITION]{AIRLINE_DECOMPOSITION()}}. \pkg{fabletools} has no backcast generic, so this function
 plays the role of \link[=forecast.jd3_model]{forecast()} for the past. The distribution
 is built as for forecasts (log-normal for log-transformed series, normal
-otherwise; see the \emph{Distribution} section of \link{forecast.jd3_model}).
+otherwise; see the \emph{Distribution} section of \link{forecast.jd3_model}). For
+\code{\link[=AIRLINE_DECOMPOSITION]{AIRLINE_DECOMPOSITION()}}, the backcasts are point backcasts (degenerate
+distributions, see \link{hf_model_methods}); they are not available for the other
+high-frequency models.
 }
 \examples{
 \dontshow{if (rjd3jars::check_java_version(silent = TRUE)) withAutoprint(\{ # examplesIf}

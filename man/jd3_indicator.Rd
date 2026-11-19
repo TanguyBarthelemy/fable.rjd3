@@ -3,6 +3,7 @@
 \name{jd3_indicator}
 \alias{jd3_indicator}
 \alias{jd3_indicator.jd3_model}
+\alias{jd3_indicator.hf_model}
 \alias{jd3_indicator.mdl_ts}
 \alias{jd3_indicator.mdl_df}
 \title{Extract any JDemetra+ indicator from a fitted model}
@@ -11,12 +12,15 @@ jd3_indicator(object, id, ...)
 
 \method{jd3_indicator}{jd3_model}(object, id, drop = TRUE, ...)
 
+\method{jd3_indicator}{hf_model}(object, id, ...)
+
 \method{jd3_indicator}{mdl_ts}(object, id, drop = TRUE, ...)
 
 \method{jd3_indicator}{mdl_df}(object, id, simplify = TRUE, drop = TRUE, ...)
 }
 \arguments{
-\item{object}{A fitted mable (\code{mdl_df}), a \code{mdl_ts} or a \code{jd3_model}.}
+\item{object}{A fitted mable (\code{mdl_df}), a \code{mdl_ts} or a \code{jd3_model}
+(a \code{hf_model} gives an error).}
 
 \item{id}{Indicator id (see \code{\link[=jd3_dictionary]{jd3_dictionary()}}).}
 
@@ -49,6 +53,12 @@ Wraps \code{\link[rjd3toolkit:result]{rjd3toolkit::result()}} on the Java result
 pointer is no longer valid (e.g. after \code{\link[=saveRDS]{saveRDS()}}/\code{\link[=readRDS]{readRDS()}}), the model is
 transparently re-estimated (once per loaded object). The ids available are
 listed by \code{\link[=jd3_dictionary]{jd3_dictionary()}}.
+}
+\details{
+Only available for the JDemetra+ models (\code{\link[=X13]{X13()}}, \code{\link[=TRAMOSEATS]{TRAMOSEATS()}},
+\code{\link[=REGARIMA]{REGARIMA()}}, \code{\link[=TRAMO]{TRAMO()}}): the high-frequency models (\code{\link[=AIRLINE_DECOMPOSITION]{AIRLINE_DECOMPOSITION()}},
+\code{\link[=MSTL]{MSTL()}}...) keep no Java object. Their \pkg{rjd3highfreq} outputs can be
+accessed with \code{\link[=jd3_model]{jd3_model()}}.
 }
 \examples{
 \dontshow{if (rjd3jars::check_java_version(silent = TRUE)) withAutoprint(\{ # examplesIf}
