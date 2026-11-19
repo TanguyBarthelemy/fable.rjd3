@@ -17,8 +17,14 @@ seasonally adjust `tsibble` series with the standard `model()` /
 `components()` workflow, on one or many series at once, and gives access
 to everything JDemetra+ computes.
 
-- **Four models**: `X13()` (X-13ARIMA), `TRAMOSEATS()` (TRAMO-SEATS),
-  and the pre-adjustment models `REGARIMA()` and `TRAMO()`.
+- **Four models for monthly and quarterly series**: `X13()` (X-13ARIMA),
+  `TRAMOSEATS()` (TRAMO-SEATS), and the pre-adjustment models
+  `REGARIMA()` and `TRAMO()`.
+- **Five decompositions of high-frequency series** (daily, hourly…),
+  based on [`rjd3highfreq`](https://rjdverse.github.io/rjd3highfreq/):
+  `AIRLINE_DECOMPOSITION()` (extended airline model), `MSTL()`,
+  `ISTL()`, `STLPLUS()` and `X11PLUS()`, with an optional pre-adjustment
+  (outliers, holidays, regressors).
 - **Full control of the specification**, either with the specification
   objects of the `rjd3*` packages or with specials in the model formula,
   including regressors taken from the columns of the `tsibble`.
@@ -33,7 +39,12 @@ to everything JDemetra+ computes.
 
 `fable.rjd3` is built on the JDemetra+ v3 R packages (`rjd3toolkit`,
 `rjd3x13`, `rjd3tramoseats` and `rjd3workspace`), which requires Java 21
-or higher.
+or higher. The high-frequency models also need `rjd3highfreq` (optional
+dependency):
+
+``` r
+pak::pak("rjdverse/rjd3highfreq")
+```
 
 To install the developpment version:
 
@@ -85,16 +96,16 @@ components(mb)
 #> # :        value = trend * seasonal * irregular
 #>    .model    index value trend seasonal irregular season_adjust
 #>    <chr>     <mth> <dbl> <dbl>    <dbl>     <dbl>         <dbl>
-#>  1 x13    1949 Jan   112  122.    0.920     0.996          122.
-#>  2 x13    1949 Feb   118  124.    0.948     1.00           125.
-#>  3 x13    1949 Mar   132  126.    1.05      0.994          125.
-#>  4 x13    1949 Apr   129  128.    1.00      1.01           129.
-#>  5 x13    1949 May   121  128.    0.939     1.01           129.
-#>  6 x13    1949 Jun   135  127.    1.07      0.998          127.
-#>  7 x13    1949 Jul   148  126.    1.19      0.988          125.
-#>  8 x13    1949 Aug   148  126.    1.17      0.999          126.
-#>  9 x13    1949 Sep   136  127.    1.07      1.00           128.
-#> 10 x13    1949 Oct   119  128.    0.925     1.00           129.
+#>  1 x13    1949 jan   112  122.    0.920     0.996          122.
+#>  2 x13    1949 fév   118  124.    0.948     1.00           125.
+#>  3 x13    1949 mar   132  126.    1.05      0.994          125.
+#>  4 x13    1949 avr   129  128.    1.00      1.01           129.
+#>  5 x13    1949 mai   121  128.    0.939     1.01           129.
+#>  6 x13    1949 jui   135  127.    1.07      0.998          127.
+#>  7 x13    1949 jul   148  126.    1.19      0.988          125.
+#>  8 x13    1949 aoû   148  126.    1.17      0.999          126.
+#>  9 x13    1949 sep   136  127.    1.07      1.00           128.
+#> 10 x13    1949 oct   119  128.    0.925     1.00           129.
 #> # ℹ 278 more rows
 ```
 
@@ -175,16 +186,16 @@ forecast(mb, h = 12)
 #> # Key:     .model [2]
 #>    .model    index
 #>    <chr>     <mth>
-#>  1 x13    1961 Jan
-#>  2 x13    1961 Feb
-#>  3 x13    1961 Mar
-#>  4 x13    1961 Apr
-#>  5 x13    1961 May
-#>  6 x13    1961 Jun
-#>  7 x13    1961 Jul
-#>  8 x13    1961 Aug
-#>  9 x13    1961 Sep
-#> 10 x13    1961 Oct
+#>  1 x13    1961 jan
+#>  2 x13    1961 fév
+#>  3 x13    1961 mar
+#>  4 x13    1961 avr
+#>  5 x13    1961 mai
+#>  6 x13    1961 jui
+#>  7 x13    1961 jul
+#>  8 x13    1961 aoû
+#>  9 x13    1961 sep
+#> 10 x13    1961 oct
 #> # ℹ 14 more rows
 #> # ℹ 2 more variables: value <dist>, .mean <dbl>
 ```
@@ -198,6 +209,47 @@ air_new <- air[air$index >= yearmonth("1960 Jan"), ]
 mb_old <- model(air_old, x13 = X13(value))
 mb_new <- stream(mb_old, air_new)   # refresh policy "Fixed" by default
 ```
+
+### High-frequency series
+
+Daily series have weekly and annual periodicities (7 and 365.25 days),
+detected from the index. The series can be pre-adjusted for outliers and
+holidays before the decomposition:
+
+``` r
+births <- as_tsibble(tail(rjd3toolkit::Births, 365 * 4), index = date)
+cal <- rjd3toolkit::national_calendar(list(
+    rjd3toolkit::special_day("NEWYEAR"),
+    rjd3toolkit::special_day("CHRISTMAS")
+))
+mb_hf <- model(
+    births,
+    airline = AIRLINE_DECOMPOSITION(births ~ preadjust() + holidays(cal), log = TRUE),
+    mstl = MSTL(births)
+)
+components(mb_hf)
+#> # A dable: 2,920 x 9 [1D]
+#> # Key:     .model [2]
+#> # :        births = trend * seasonal_week * seasonal_year * calendar *
+#> #   irregular
+#>    .model date       births trend seasonal_week seasonal_year calendar irregular
+#>    <chr>  <date>      <int> <dbl>         <dbl>         <dbl>    <dbl>     <dbl>
+#>  1 airli… 2021-01-02   1439 1781.         0.880         0.933        1     0.985
+#>  2 airli… 2021-01-03   1427 1781.         0.870         0.930        1     0.990
+#>  3 airli… 2021-01-04   1824 1781.         1.02          0.991        1     1.01 
+#>  4 airli… 2021-01-05   1878 1781.         1.08          0.966        1     1.01 
+#>  5 airli… 2021-01-06   1820 1781.         1.05          0.966        1     1.00 
+#>  6 airli… 2021-01-07   1762 1781.         1.06          0.943        1     0.990
+#>  7 airli… 2021-01-08   1716 1781.         1.06          0.927        1     0.980
+#>  8 airli… 2021-01-09   1434 1781.         0.880         0.935        1     0.978
+#>  9 airli… 2021-01-10   1416 1781.         0.870         0.932        1     0.980
+#> 10 airli… 2021-01-11   1693 1781.         1.02          0.944        1     0.987
+#> # ℹ 2,910 more rows
+#> # ℹ 1 more variable: season_adjust <dbl>
+```
+
+See `vignette("high-frequency", package = "fable.rjd3")` for more
+details.
 
 ### JDemetra+ workspaces
 

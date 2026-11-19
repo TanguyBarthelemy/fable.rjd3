@@ -6,7 +6,13 @@
 #' \pkg{rjd3x13} and \pkg{rjd3tramoseats}. JDemetra+ workspaces can be imported
 #' and exported with [import_jws()] and [export_jws()].
 #'
-#' Models store the underlying Java object, so any indicator available in
+#' High-frequency series (daily, hourly...) can be decomposed with the methods
+#' of \pkg{rjd3highfreq} (optional dependency): extended airline models
+#' ([AIRLINE_DECOMPOSITION()]), STL ([MSTL()], [ISTL()], [STLPLUS()]) and X-11
+#' ([X11PLUS()]), with an optional pre-adjustment (see [hf_specials] and
+#' [hf_model_methods]).
+#'
+#' The JDemetra+ models store the underlying Java object, so any indicator available in
 #' JDemetra+ can be extracted with [jd3_indicator()] and listed with
 #' [jd3_dictionary()]. The usual `fabletools` verbs work on the fitted
 #' mable: [components()][jd3_model_methods], [glance()][jd3_model_methods],

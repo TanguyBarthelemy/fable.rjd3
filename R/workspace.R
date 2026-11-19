@@ -58,9 +58,11 @@ utils::globalVariables("value")
 #'
 #' @seealso [export_jws()]
 #' @examplesIf rjd3jars::check_java_version(silent = TRUE)
+#' \donttest{
 #' file <- system.file("workspaces", "workspace_test.xml", package = "rjd3workspace")
 #' mb <- import_jws(file)
 #' mb
+#' }
 #' @export
 import_jws <- function(file, compute = TRUE) {
     jws <- rjd3workspace::jws_open(file)

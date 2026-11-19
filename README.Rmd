@@ -27,8 +27,14 @@ adjust `tsibble` series with the standard `model()` / `components()` workflow,
 on one or many series at once, and gives access to everything JDemetra+
 computes.
 
-* **Four models**: `X13()` (X-13ARIMA), `TRAMOSEATS()` (TRAMO-SEATS), and the
-  pre-adjustment models `REGARIMA()` and `TRAMO()`.
+* **Four models for monthly and quarterly series**: `X13()` (X-13ARIMA),
+  `TRAMOSEATS()` (TRAMO-SEATS), and the pre-adjustment models `REGARIMA()` and
+  `TRAMO()`.
+* **Five decompositions of high-frequency series** (daily, hourly...), based
+  on [`rjd3highfreq`](https://rjdverse.github.io/rjd3highfreq/):
+  `AIRLINE_DECOMPOSITION()` (extended airline model), `MSTL()`, `ISTL()`,
+  `STLPLUS()` and `X11PLUS()`, with an optional pre-adjustment (outliers,
+  holidays, regressors).
 * **Full control of the specification**, either with the specification objects
   of the `rjd3*` packages or with specials in the model formula, including
   regressors taken from the columns of the `tsibble`.
@@ -40,7 +46,13 @@ computes.
 
 ## Installation
 
-`fable.rjd3` is built on the JDemetra+ v3 R packages (`rjd3toolkit`, `rjd3x13`, `rjd3tramoseats` and `rjd3workspace`), which requires Java 21 or higher. 
+`fable.rjd3` is built on the JDemetra+ v3 R packages (`rjd3toolkit`, `rjd3x13`, `rjd3tramoseats` and `rjd3workspace`), which requires Java 21 or higher. The high-frequency models also need
+`rjd3highfreq` (optional dependency):
+
+```{r, echo = TRUE, eval = FALSE}
+pak::pak("rjdverse/rjd3highfreq")
+```
+
 
 To install the developpment version:
 
@@ -133,6 +145,28 @@ air_new <- air[air$index >= yearmonth("1960 Jan"), ]
 mb_old <- model(air_old, x13 = X13(value))
 mb_new <- stream(mb_old, air_new)   # refresh policy "Fixed" by default
 ```
+
+### High-frequency series
+
+Daily series have weekly and annual periodicities (7 and 365.25 days), detected
+from the index. The series can be pre-adjusted for outliers and holidays before
+the decomposition:
+
+```{r example-hf, eval = requireNamespace("rjd3highfreq", quietly = TRUE)}
+births <- as_tsibble(tail(rjd3toolkit::Births, 365 * 4), index = date)
+cal <- rjd3toolkit::national_calendar(list(
+    rjd3toolkit::special_day("NEWYEAR"),
+    rjd3toolkit::special_day("CHRISTMAS")
+))
+mb_hf <- model(
+    births,
+    airline = AIRLINE_DECOMPOSITION(births ~ preadjust() + holidays(cal), log = TRUE),
+    mstl = MSTL(births)
+)
+components(mb_hf)
+```
+
+See `vignette("high-frequency", package = "fable.rjd3")` for more details.
 
 ### JDemetra+ workspaces
 

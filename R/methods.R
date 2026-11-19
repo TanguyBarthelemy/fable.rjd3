@@ -1,15 +1,22 @@
 #' Extract the model object from a fitted mable cell
 #'
-#' Returns the `jd3_model` object stored in a fitted model. It is mostly useful
+#' Returns the model object stored in a fitted model. It is mostly useful
 #' for programming; [jd3_indicator()] and [jd3_dictionary()] call it
 #' internally.
 #'
-#' @param x A `mdl_ts` (e.g. `mb$x13[[1]]`) or a `jd3_model`.
+#' @param x A `mdl_ts` (e.g. `mb$x13[[1]]`), a `jd3_model` or a `hf_model`.
 #'
-#' @return A `jd3_model` object: a list holding the data (a tsibble), the
+#' @return For [X13()], [TRAMOSEATS()], [REGARIMA()] and [TRAMO()], a
+#'   `jd3_model` object: a list holding the data (a tsibble), the
 #'   series (`ts`), the final specification (`spec`), the reference
 #'   specification (`ref_spec`), the modelling context, the engine, the name of
 #'   the response and a cache for the Java result.
+#'
+#'   For the high-frequency models ([AIRLINE_DECOMPOSITION()], [MSTL()]...), a
+#'   `hf_model` object: a list holding the data, the series, the periodicities,
+#'   the transformation, the outputs of \pkg{rjd3highfreq} (`dec` for the
+#'   decomposition and, with a pre-adjustment, `pre$est` for
+#'   `rjd3highfreq::fractional_airline_estimation()`) and the components.
 #'
 #' @examplesIf rjd3jars::check_java_version(silent = TRUE)
 #' mb <- model(tsibble::as_tsibble(AirPassengers), x13 = X13(value))
@@ -17,12 +24,12 @@
 #' class(m)
 #' @export
 jd3_model <- function(x) {
-    if (inherits(x, "jd3_model")) {
+    if (inherits(x, c("jd3_model", "hf_model"))) {
         x
     } else if (inherits(x, "mdl_ts")) {
         x[["fit"]]
     } else {
-        abort("`x` must be a `mdl_ts` or a `jd3_model`.")
+        abort("`x` must be a `mdl_ts`, a `jd3_model` or a `hf_model`.")
     }
 }
 

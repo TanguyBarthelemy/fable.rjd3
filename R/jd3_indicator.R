@@ -5,7 +5,13 @@
 #' transparently re-estimated (once per loaded object). The ids available are
 #' listed by [jd3_dictionary()].
 #'
-#' @param object A fitted mable (`mdl_df`), a `mdl_ts` or a `jd3_model`.
+#' Only available for the JDemetra+ models ([X13()], [TRAMOSEATS()],
+#' [REGARIMA()], [TRAMO()]): the high-frequency models ([AIRLINE_DECOMPOSITION()],
+#' [MSTL()]...) keep no Java object. Their \pkg{rjd3highfreq} outputs can be
+#' accessed with [jd3_model()].
+#'
+#' @param object A fitted mable (`mdl_df`), a `mdl_ts` or a `jd3_model`
+#'   (a `hf_model` gives an error).
 #' @param id Indicator id (see [jd3_dictionary()]).
 #' @param simplify For a mable only: simplify the result according to the type
 #'   of the indicator (see *Value*). `FALSE` always returns a list-column.
@@ -52,6 +58,19 @@ jd3_indicator.jd3_model <- function(object, id, drop = TRUE, ...) {
     out <- out[lengths(out) > 0]
 
     if (drop && length(out) == 1L) out[[1L]] else out
+}
+
+#' @rdname jd3_indicator
+#' @export
+jd3_indicator.hf_model <- function(object, id, ...) hf_no_java("jd3_indicator")
+
+#' @keywords internal
+#' @noRd
+hf_no_java <- function(fun) {
+    abort(sprintf(
+        "`%s()` is not available for the high-frequency models (rjd3highfreq), which keep no Java object. Use `jd3_model()` to access their outputs.",
+        fun
+    ))
 }
 
 #' @rdname jd3_indicator
@@ -183,7 +202,9 @@ glance.jd3_model <- function(x, ids = NULL, ...) {
 #' List the indicators available in a fitted model
 #'
 #' Wraps [rjd3toolkit::dictionary()] on the Java result of the model. The
-#' returned ids can be passed to [jd3_indicator()].
+#' returned ids can be passed to [jd3_indicator()]. Not available for the
+#' high-frequency models ([AIRLINE_DECOMPOSITION()], [MSTL()]...), which keep no
+#' Java object.
 #'
 #' @inheritParams jd3_indicator
 #'
@@ -204,6 +225,9 @@ jd3_dictionary <- function(object, ...) UseMethod("jd3_dictionary")
 jd3_dictionary.jd3_model <- function(object, ...) {
     rjd3toolkit::dictionary(get_jres(object))
 }
+#' @rdname jd3_dictionary
+#' @export
+jd3_dictionary.hf_model <- function(object, ...) hf_no_java("jd3_dictionary")
 #' @rdname jd3_dictionary
 #' @export
 jd3_dictionary.mdl_ts <- function(object, ...) jd3_dictionary(jd3_model(object))

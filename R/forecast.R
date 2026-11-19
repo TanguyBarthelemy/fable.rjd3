@@ -126,20 +126,25 @@ forecast.jd3_model <- function(object, new_data = NULL, ...) {
 #'
 #' Backcasts the raw series, i.e. predicts the periods preceding its start,
 #' from the pre-adjustment model of a model fitted with [X13()], [TRAMOSEATS()],
-#' [REGARIMA()] or [TRAMO()]. \pkg{fabletools} has no backcast generic, so this function
+#' [REGARIMA()] or [TRAMO()], or from the airline model of
+#' [AIRLINE_DECOMPOSITION()]. \pkg{fabletools} has no backcast generic, so this function
 #' plays the role of [forecast()][forecast.jd3_model] for the past. The distribution
 #' is built as for forecasts (log-normal for log-transformed series, normal
-#' otherwise; see the *Distribution* section of [forecast.jd3_model]).
+#' otherwise; see the *Distribution* section of [forecast.jd3_model]). For
+#' [AIRLINE_DECOMPOSITION()], the backcasts are point backcasts (degenerate
+#' distributions, see [hf_model_methods]); they are not available for the other
+#' high-frequency models.
 #'
 #' @inheritParams forecast.jd3_model
 #' @param h Number of periods to backcast, immediately before the start of the
 #'   series.
 #'
-#' @return For a `jd3_model` or a `mdl_ts`, a tsibble with the `h` dates
+#' @return For a `jd3_model`, a `hf_model` or a `mdl_ts`, a tsibble with the `h` dates
 #'   preceding the series and a distribution column `dist` (see
 #'   \pkg{distributional}). For a mable, a tibble with the key columns, `.model`,
 #'   the dates and `dist`, one block per model. Use `mean()` or `median()` on
-#'   `dist` to get a point backcast; the median equals JDemetra+'s backcast.
+#'   `dist` to get a point backcast; for the JDemetra+ models, the median
+#'   equals JDemetra+'s backcast.
 #'
 #' @seealso [forecast.jd3_model], [jd3_indicator()] for the raw indicators (`y_b`,
 #'   `y_eb`...).
