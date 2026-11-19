@@ -3,8 +3,9 @@ Type: Package
 Title: 'JDemetra+' Seasonal Adjustment Models for 'fable'
 Version: 0.1.0
 Description: Provides an interface to JDemetra+ v3 seasonal adjustment algorithms 
-    (X-13ARIMA-SEATS and TRAMO-SEATS) for use with the 'fable' forecasting and 
-    decomposition framework. It enables seasonal adjustment on 'tsibble' objects 
+    (X-13ARIMA-SEATS and TRAMO-SEATS) and to the high-frequency decompositions
+    of 'rjd3highfreq' (extended airline models, STL, X-11) for use with the
+    'fable' forecasting and decomposition framework. It enables seasonal adjustment on 'tsibble' objects 
     using the standard 'model()' and 'components()' workflow.
 Authors@R: c(person("Alain", "Quartier-la-Tente", role = c("aut", "cre", "cph"),
                  email = "alain.quartier@yahoo.fr",
@@ -24,10 +25,13 @@ Imports:
     distributional,
     rlang,
     stats,
+    utils,
     tibble,
     dplyr
 VignetteBuilder: knitr
 Suggests:
+    rjd3highfreq (>= 3.0.0),
+    fable,
     feasts,
     knitr,
     rmarkdown,
@@ -47,4 +51,5 @@ Remotes:
     github::rjdverse/rjd3toolkit,
     github::rjdverse/rjd3tramoseats,
     github::rjdverse/rjd3x13,
-    github::rjdverse/rjd3workspace
+    github::rjdverse/rjd3workspace,
+    github::rjdverse/rjd3highfreq
