@@ -66,6 +66,20 @@ generics::interpolate
 #' @export
 generics::refit
 
+# --- rjd3toolkit: time series utilities with methods for tsibbles ---------------
+
+#' @importFrom rjd3toolkit ts_adjust
+#' @export
+rjd3toolkit::ts_adjust
+
+#' @importFrom rjd3toolkit ts_interpolate
+#' @export
+rjd3toolkit::ts_interpolate
+
+#' @importFrom rjd3toolkit differences
+#' @export
+rjd3toolkit::differences
+
 # --- tsibble: needed to build the input data (optional, remove if unwanted) ------
 
 #' @importFrom tsibble as_tsibble
