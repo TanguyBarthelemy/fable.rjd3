@@ -177,6 +177,16 @@ mb_xreg <- model(air, x13 = X13(value ~ xreg(shock, regeffect = "Series")))
 tidy(mb_xreg)
 ```
 
+To forecast such a model, `fabletools` requires the future values of the
+regressors in `new_data`; they are used by the forecasts (see
+`?forecast.jd3_model`):
+
+```{r xreg-forecast}
+future <- new_data(air, 12)
+future$shock <- 0
+forecast(mb_xreg, new_data = future)
+```
+
 For custom calendars, build a context with `rjd3toolkit::modelling_context()`
 and pass it through the `context` argument.
 

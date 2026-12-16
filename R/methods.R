@@ -572,9 +572,16 @@ residuals.jd3_model <- function(object, type = c("innovation", "regression"), ..
     # innovation: RegARIMA residuals (all dates, NA when not defined)
     # regression: linearized series `l` (transformed series minus regression
     #             effects), i.e. the series the ARIMA part is applied to
-    id <- switch(type, innovation = "full_res", regression = "l")
+    # (`l` returns NULL with the latest JD+ versions, bug reported upstream:
+    # it is rebuilt from `ylin`, the linearized series on the original scale,
+    # taking its log when the series is log-transformed)
     jres <- get_jres(object)
-    res <- rjd3toolkit::result(jres, id)
+    res <- if (type == "innovation") {
+        rjd3toolkit::result(jres, "full_res")
+    } else {
+        ylin <- rjd3toolkit::result(jres, "ylin")
+        if (rjd3toolkit::result(jres, "log") == 1) log(ylin) else ylin
+    }
     window(res, start = start(object$y), extend = TRUE)
 }
 
@@ -649,7 +656,8 @@ jd3_refit_impl <- function(
         context = object$context,
         engine = object$engine,
         name = class(object)[1],
-        extra_class = class(object)[-1]
+        extra_class = class(object)[-1],
+        xreg = object$xreg
     )
 }
 

@@ -99,7 +99,6 @@ hf_dec_components <- function(dec, period, log, factors) {
 #' @keywords internal
 #' @noRd
 train_hf <- function(.data, specials, name, mode, ...) {
-    hf_check_pkg()
     m <- .hf_methods[[name]]
     info <- hf_index_info(.data)
     resp <- tsibble::measured_vars(.data)
@@ -195,7 +194,7 @@ train_hf <- function(.data, specials, name, mode, ...) {
 #'
 #' @seealso [MSTL()], [hf_specials], [hf_model_methods]
 #'
-#' @examplesIf rjd3jars::check_java_version(silent = TRUE) && requireNamespace("rjd3highfreq", quietly = TRUE)
+#' @examplesIf rjd3jars::check_java_version(silent = TRUE)
 #' births <- tsibble::as_tsibble(
 #'   tail(rjd3toolkit::Births, 365 * 4),
 #'   index = date
@@ -271,7 +270,7 @@ train_airline_decomposition <- function(.data, specials, log = FALSE, ...) {
 #'
 #' @seealso [AIRLINE_DECOMPOSITION()], [hf_specials], [hf_model_methods]
 #'
-#' @examplesIf rjd3jars::check_java_version(silent = TRUE) && requireNamespace("rjd3highfreq", quietly = TRUE)
+#' @examplesIf rjd3jars::check_java_version(silent = TRUE)
 #' births <- tsibble::as_tsibble(
 #'   tail(rjd3toolkit::Births, 365 * 4),
 #'   index = date

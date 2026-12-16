@@ -8,12 +8,11 @@ vignette: >
 ---
 
 ```{r setup, include = FALSE}
-# The examples need Java and the rjd3highfreq package
+# The examples need Java
 knitr::opts_chunk$set(
     collapse = TRUE,
     comment = "#>",
-    eval = rjd3jars::check_java_version(silent = TRUE) &&
-        requireNamespace("rjd3highfreq", quietly = TRUE)
+    eval = rjd3jars::check_java_version(silent = TRUE)
 )
 ```
 
@@ -39,8 +38,6 @@ holidays and user-defined regressors) estimated with an extended airline model
 (`rjd3highfreq::fractional_airline_estimation()`): the decomposition is then
 done on the linearized series, and the effects removed by the pre-adjustment
 are put back in the components.
-
-`rjd3highfreq` must be installed (it is only suggested by `fable.rjd3`).
 
 ```{r load}
 library(fable.rjd3)

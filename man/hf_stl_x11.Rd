@@ -54,7 +54,7 @@ These models have no forecasting method: use \code{\link[fabletools:decompositio
 to forecast the components separately, or \code{\link[=AIRLINE_DECOMPOSITION]{AIRLINE_DECOMPOSITION()}}.
 }
 \examples{
-\dontshow{if (rjd3jars::check_java_version(silent = TRUE) && requireNamespace("rjd3highfreq", quietly = TRUE)) withAutoprint(\{ # examplesIf}
+\dontshow{if (rjd3jars::check_java_version(silent = TRUE)) withAutoprint(\{ # examplesIf}
 births <- tsibble::as_tsibble(
   tail(rjd3toolkit::Births, 365 * 4),
   index = date

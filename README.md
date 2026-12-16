@@ -38,13 +38,7 @@ to everything JDemetra+ computes.
 ## Installation
 
 `fable.rjd3` is built on the JDemetra+ v3 R packages (`rjd3toolkit`,
-`rjd3x13`, `rjd3tramoseats` and `rjd3workspace`), which requires Java 21
-or higher. The high-frequency models also need `rjd3highfreq` (optional
-dependency):
-
-``` r
-pak::pak("rjdverse/rjd3highfreq")
-```
+`rjd3x13` and `rjd3tramoseats` >= 3.10.0, `rjd3workspace`, `rjd3highfreq`), available on CRAN, which require Java 21 or higher.
 
 To install the developpment version:
 

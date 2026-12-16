@@ -116,6 +116,7 @@ make_jd3_model <- function(
     name,
     ref_spec = spec,
     extra_class = NULL,
+    xreg = NULL,
     ...
 ) {
     prep <- tsibble_to_ts(.data)
@@ -132,6 +133,7 @@ make_jd3_model <- function(
             context = context,
             engine = engine,
             resp = prep$measure,
+            xreg = xreg,
             cache = cache
         ),
         class = c(name, extra_class)
@@ -171,7 +173,8 @@ train_jd3 <- function(
         context = built$context,
         engine = engine,
         name = name,
-        extra_class = extra_class
+        extra_class = extra_class,
+        xreg = built$xreg
     )
 }
 

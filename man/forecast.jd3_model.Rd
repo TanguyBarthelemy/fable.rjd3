@@ -4,13 +4,18 @@
 \alias{forecast.jd3_model}
 \title{Forecast of the raw series}
 \usage{
-\method{forecast}{jd3_model}(object, new_data = NULL, ...)
+\method{forecast}{jd3_model}(object, new_data = NULL, specials = NULL, ...)
 }
 \arguments{
 \item{object}{A fitted \code{jd3_model} (usually a column of a mable).}
 
 \item{new_data}{A tsibble of future dates, built by \pkg{fabletools} from the
-horizon \code{h}. It must start right after the end of the series.}
+horizon \code{h}. It must start right after the end of the series. With
+regressors taken from the tsibble (\code{xreg()}), it must contain their future
+values (see the \emph{Regressors} section).}
+
+\item{specials}{Specials evaluated on \code{new_data} (passed by
+\pkg{fabletools}).}
 
 \item{...}{Other arguments passed by \code{forecast()} (e.g. \code{times}), ignored.}
 }
@@ -39,6 +44,18 @@ another summary, e.g. \code{point_forecast = list(.median = median)} to obtain
 JDemetra+'s forecast.
 }
 
+\section{Regressors}{
+
+With regressors taken from the columns of the tsibble (special \code{xreg()}, see
+\link{jd3_specials}), \pkg{fabletools} requires their values in \code{new_data}. These
+values are appended to the regressors and the model is re-estimated on the
+same data with the same specification (the same model is therefore
+selected), so that the forecasts use them. For instance, for a regressor
+equal to -1 before a break and 0 after, use 0 in \code{new_data}. The outliers
+and ramps of the specification (\code{add_outlier()}, \code{ramp()}) are extended by
+JDemetra+ itself and need nothing in \code{new_data}.
+}
+
 \examples{
 \dontshow{if (rjd3jars::check_java_version(silent = TRUE)) withAutoprint(\{ # examplesIf}
 y  <- tsibble::as_tsibble(AirPassengers)
@@ -49,6 +66,13 @@ forecast(mb, h = 12)
 
 # JDemetra+'s own forecast (median of the distribution)
 forecast(mb, h = 12, point_forecast = list(.median = median))
+
+# Regressor from the tsibble: its future values are taken from `new_data`
+y$brk <- ifelse(y$index < tsibble::yearmonth("1955 Jan"), -1, 0)
+mb <- model(y, x13 = X13(value ~ xreg(brk, regeffect = "Trend")))
+future <- tsibble::new_data(y, 12)
+future$brk <- 0
+forecast(mb, new_data = future)
 \dontshow{\}) # examplesIf}
 }
 \seealso{

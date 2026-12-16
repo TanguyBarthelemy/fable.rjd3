@@ -35,7 +35,7 @@
 #'   pre-adjustment.
 #' * `report()`: invisibly, the model.
 #'
-#' @examplesIf rjd3jars::check_java_version(silent = TRUE) && requireNamespace("rjd3highfreq", quietly = TRUE)
+#' @examplesIf rjd3jars::check_java_version(silent = TRUE)
 #' births <- tsibble::as_tsibble(
 #'   tail(rjd3toolkit::Births, 365 * 4),
 #'   index = date
@@ -65,7 +65,6 @@ hf_estimation <- function(object) {
         return(NULL)
     }
     if (is.null(object$cache$est)) {
-        hf_check_pkg()
         object$cache$est <- rjd3highfreq::fractional_airline_estimation(
             object$z,
             period = object$period,

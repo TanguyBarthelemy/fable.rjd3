@@ -42,6 +42,8 @@ If \code{regeffect} is equals to \code{"Undefined"}, \code{"Trend"}, \code{"Seas
 using the \code{\link[rjd3toolkit:add_usrdefvar]{rjd3toolkit::add_usrdefvar()}} function with the parameters \code{lag} and \code{coeff}.
 If \code{regeffect = "Calendar"}, then the variable is added to the specification using the
 \code{\link[rjd3toolkit:set_tradingdays]{rjd3toolkit::set_tradingdays()}} function.
+To forecast, the future values of the regressors must be given in
+\code{new_data} (see \link{forecast.jd3_model}).
 }
 }
 

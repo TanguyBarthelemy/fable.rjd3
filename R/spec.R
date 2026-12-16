@@ -44,6 +44,8 @@ rjd3_spec_fun <- function(fn, ...) {
 #'   using the [rjd3toolkit::add_usrdefvar()] function with the parameters `lag` and `coeff`.
 #'   If `regeffect = "Calendar"`, then the variable is added to the specification using the
 #'   [rjd3toolkit::set_tradingdays()] function.
+#'   To forecast, the future values of the regressors must be given in
+#'   `new_data` (see [forecast.jd3_model]).
 #'
 #' @section Precedence:
 #' The base `spec` is applied first, then the specials in a fixed order (basic,
@@ -97,7 +99,9 @@ specials_rjd3 <- fabletools::new_specials(
         list(
             vars = setNames(val, nm),
             regeffect = regeffect,
-            group = group
+            group = group,
+            lag = lag,
+            coef = coef
         )
     }
 )
@@ -162,11 +166,14 @@ build_jd3_spec <- function(spec, context, specials, y, engine, ref_spec = spec) 
         init = base
     )
 
-    # user-defined regressors
+    # user-defined regressors (also recorded in `xreg`, to be extended with
+    # their future values in forecast())
     first_td <- TRUE
+    xreg <- list()
     for (x in specials$xreg) {
         for (nm in names(x$vars)) {
             var <- as_ts_like(x$vars[[nm]], y)
+            xreg <- c(xreg, list(list(group = x$group, name = nm, values = var)))
             var <- setNames(list(var), nm)
             if (is.null(context)) {
                 context <- rjd3toolkit::modelling_context(
@@ -181,18 +188,20 @@ build_jd3_spec <- function(spec, context, specials, y, engine, ref_spec = spec) 
             }
             if (!is.null(x$regeffect)) {
                 if (x$regeffect == "Calendar") {
-                    if (first_td) {
-                        name_var <- sprintf("%s.%s", x$group, nm)
+                    # the calendar regressors are cumulated: the previous ones
+                    # are those already set in the specification
+                    new_var <- sprintf("%s.%s", x$group, nm)
+                    name_var <- if (first_td) {
+                        new_var
                     } else {
-                        name_var <- c(get_usrdefcal(x$spec), name_var)
+                        c(get_usrdefcal(spec), new_var)
                     }
                     first_td <- FALSE
 
                     spec <- rjd3toolkit::set_tradingdays(
                         spec,
                         option = "UserDefined",
-                        uservariable = name_var,
-                        name = nm
+                        uservariable = name_var
                     )
                 } else {
                     spec <- remove_usrdefvar(spec, name = nm)
@@ -200,7 +209,7 @@ build_jd3_spec <- function(spec, context, specials, y, engine, ref_spec = spec) 
                         spec,
                         group = x$group,
                         name = nm,
-                        effect = x$regeffect,
+                        regeffect = x$regeffect,
                         lag = x$lag,
                         coef = x$coef
                     )
@@ -208,7 +217,7 @@ build_jd3_spec <- function(spec, context, specials, y, engine, ref_spec = spec) 
             }
         }
     }
-    list(spec = spec, context = context, ref_spec = ref_spec)
+    list(spec = spec, context = context, ref_spec = ref_spec, xreg = xreg)
 }
 #' @keywords internal
 #' @noRd
@@ -253,3 +262,4 @@ remove_usrdefvar <- function(spec, name = NULL) {
     }
     spec
 }
+

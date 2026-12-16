@@ -7,7 +7,7 @@
 #' and exported with [import_jws()] and [export_jws()].
 #'
 #' High-frequency series (daily, hourly...) can be decomposed with the methods
-#' of \pkg{rjd3highfreq} (optional dependency): extended airline models
+#' of \pkg{rjd3highfreq}: extended airline models
 #' ([AIRLINE_DECOMPOSITION()]), STL ([MSTL()], [ISTL()], [STLPLUS()]) and X-11
 #' ([X11PLUS()]), with an optional pre-adjustment (see [hf_specials] and
 #' [hf_model_methods]).

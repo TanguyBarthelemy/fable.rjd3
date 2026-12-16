@@ -6,14 +6,6 @@
 # holidays, future and past dates for the forecasts).
 # ==============================================================================
 
-#' @keywords internal
-#' @noRd
-hf_check_pkg <- function() {
-    if (!requireNamespace("rjd3highfreq", quietly = TRUE)) {
-        abort("The package {rjd3highfreq} is required for the high-frequency models.")
-    }
-    invisible(TRUE)
-}
 
 # Information on the index of a tsibble:
 # - `step_days`: interval between two observations, in days (NA if unknown);

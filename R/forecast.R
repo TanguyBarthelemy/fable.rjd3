@@ -11,11 +11,16 @@
 # 2. Source of the numbers: the stored Java result, ids from the dictionary
 #      y_f(h)  : forecast of the original series
 #      y_ef(h) : forecast error (stdev) of the original series
-#      l_f(h)  : forecast of the linearized series, TRANSFORMED scale (log)
+#      ylin_f(h): forecast of the linearized series, original scale
 #      log     : 1 if the series is log-transformed
 #    Tested on AirPassengers: all.equal(ylin_f(h), exp(l_f(h))) is TRUE, so the
 #    back-transformation is a plain exp() (no bias correction inside JD+):
 #    y_f = exp(forecast of log y)  =>  y_f is the MEDIAN of a log-normal.
+#    `l_f(h)` (linearized forecast on the log scale) returns NULL with the
+#    latest JD+ versions (rjd3jars 0.0.7, rjd3x13 / rjd3tramoseats 3.10.0; bug
+#    reported upstream). ylin_f(h) is on the original (untransformed) scale, so
+#    log(ylin_f(h)) is used when the series is log-transformed (same values,
+#    and available in the older versions too). Same for backcasts (ylin_b).
 #
 # 3. What y_ef is (RegSarimaModel.internalForecasts) ?
 # https://github.com/jdemetra/jdplus-main/blob/d07772d0c375c2b9245dead722122396afb4dd98/jdplus-main-base/jdplus-toolkit-base-parent/jdplus-toolkit-base-core/src/main/java/jdplus/toolkit/base/core/regsarima/regular/RegSarimaModel.java#L425-L463
@@ -25,8 +30,8 @@
 #      efy   = ef                       otherwise
 #    So `y_ef` is the stdev of a log-normal on the ORIGINAL scale, not the
 #    stdev of the log. The log-scale stdev `ef` (what dist_lognormal() needs
-#    as `sdlog`) is recovered by inverting LogNormal.stdev(m, s) with m = l_f
-#    (see jd3_sdlog_from_sd()). Earlier attempts that were WRONG: sdlog =
+#    as `sdlog`) is recovered by inverting LogNormal.stdev(m, s) with m the log of the
+#    linearized forecast (see jd3_sdlog_from_sd()). Earlier attempts that were WRONG: sdlog =
 #    y_ef / y_f (delta method, only approximate) and log1p(y_ef / y_f).
 #
 # 4. Bias. No `bias_correction` argument (it was considered and removed).
@@ -74,9 +79,23 @@ jd3_sdlog_from_sd <- function(sd, m) {
 #' another summary, e.g. `point_forecast = list(.median = median)` to obtain
 #' JDemetra+'s forecast.
 #'
+#' @section Regressors:
+#' With regressors taken from the columns of the tsibble (special `xreg()`, see
+#' [jd3_specials]), \pkg{fabletools} requires their values in `new_data`. These
+#' values are appended to the regressors and the model is re-estimated on the
+#' same data with the same specification (the same model is therefore
+#' selected), so that the forecasts use them. For instance, for a regressor
+#' equal to -1 before a break and 0 after, use 0 in `new_data`. The outliers
+#' and ramps of the specification (`add_outlier()`, `ramp()`) are extended by
+#' JDemetra+ itself and need nothing in `new_data`.
+#'
 #' @inheritParams jd3_model_methods_extra
 #' @param new_data A tsibble of future dates, built by \pkg{fabletools} from the
-#'   horizon `h`. It must start right after the end of the series.
+#'   horizon `h`. It must start right after the end of the series. With
+#'   regressors taken from the tsibble (`xreg()`), it must contain their future
+#'   values (see the *Regressors* section).
+#' @param specials Specials evaluated on `new_data` (passed by
+#'   \pkg{fabletools}).
 #' @param ... Other arguments passed by `forecast()` (e.g. `times`), ignored.
 #'
 #' @return A distribution vector (see \pkg{distributional}) with one element per
@@ -95,10 +114,17 @@ jd3_sdlog_from_sd <- function(sd, m) {
 #'
 #' # JDemetra+'s own forecast (median of the distribution)
 #' forecast(mb, h = 12, point_forecast = list(.median = median))
+#'
+#' # Regressor from the tsibble: its future values are taken from `new_data`
+#' y$brk <- ifelse(y$index < tsibble::yearmonth("1955 Jan"), -1, 0)
+#' mb <- model(y, x13 = X13(value ~ xreg(brk, regeffect = "Trend")))
+#' future <- tsibble::new_data(y, 12)
+#' future$brk <- 0
+#' forecast(mb, new_data = future)
 #' @export
-forecast.jd3_model <- function(object, new_data = NULL, ...) {
+forecast.jd3_model <- function(object, new_data = NULL, specials = NULL, ...) {
     h    <- nrow(new_data)
-    jres <- get_jres(object)
+    jres <- jd3_forecast_jres(object, specials, h)
     res_rjd <- rjd3toolkit::user_defined(
         jres,
         c(
@@ -113,13 +139,76 @@ forecast.jd3_model <- function(object, new_data = NULL, ...) {
 
     if (is_log) {
         # log-transformed: log-normal, median = y_f
-        lf    <- rjd3toolkit::result(jres, sprintf("l_f(%s)", h))
+        lf    <- log(rjd3toolkit::result(jres, sprintf("ylin_f(%s)", h)))
         sdlog <- jd3_sdlog_from_sd(se, lf)
         return(distributional::dist_lognormal(log(mu), sdlog))
     } else {
         # additive: normal distribution (mean = median = y_f)
         return(distributional::dist_normal(mu, se))
     }
+}
+
+# Java result used for the forecasts. With user-defined regressors (`xreg()`),
+# their future values (the specials evaluated by fabletools on `new_data`) are
+# appended to the regressors of the modelling context and the model is
+# re-estimated on the same data with the same specification (so the same model
+# is selected); the forecasts then use these future values. Without them, the
+# stored result is used.
+#' @keywords internal
+#' @noRd
+jd3_forecast_jres <- function(object, specials, h) {
+    if (length(object$xreg) == 0L || length(specials$xreg) == 0L) {
+        return(get_jres(object))
+    }
+    future <- list()
+    for (x in specials$xreg) {
+        for (nm in names(x$vars)) {
+            v <- as.numeric(x$vars[[nm]])
+            if (length(v) == 1L) {
+                v <- rep(v, h)
+            }
+            future[[paste(x$group, nm, sep = ".")]] <- v
+        }
+    }
+    y_end <- utils::tail(stats::time(object$y), 1)
+    context <- object$context
+    extended <- FALSE
+    for (v in object$xreg) {
+        f <- future[[paste(v$group, v$name, sep = ".")]]
+        if (is.null(f)) {
+            next
+        }
+        if (length(f) != h || anyNA(f)) {
+            abort(sprintf(
+                "The future values of the regressor `%s` must have no missing values, one per row of `new_data`.",
+                v$name
+            ))
+        }
+        # the regressor must end with the series (not the case after refit()
+        # or stream() on newer data): otherwise it is not extended
+        if (!isTRUE(all.equal(utils::tail(stats::time(v$values), 1), y_end))) {
+            warning(sprintf(
+                "The regressor `%s` does not end with the series: its future values are ignored.",
+                v$name
+            ))
+            next
+        }
+        ext <- stats::ts(
+            c(as.numeric(v$values), f),
+            start = stats::start(v$values),
+            frequency = stats::frequency(v$values)
+        )
+        context <- rjd3toolkit::complete_modelling_context(
+            context,
+            y = setNames(list(setNames(list(ext), v$name)), v$group),
+            overwrite = TRUE
+        )
+        extended <- TRUE
+    }
+    if (!extended) {
+        return(get_jres(object))
+    }
+    run_jd3(object$engine, object$y, object$spec, context)
 }
 
 #' Backcast of the raw series
@@ -180,7 +269,7 @@ backcast.jd3_model <- function(object, h, ...) {
 
     if (is_log) {
         # --- log-transformed: log-normal, median = y_f
-        lf    <- rjd3toolkit::result(jres, sprintf("l_b(%s)", h))
+        lf    <- log(rjd3toolkit::result(jres, sprintf("ylin_b(%s)", h)))
         sdlog <- jd3_sdlog_from_sd(se, lf)
         dist <- distributional::dist_lognormal(log(mu), sdlog)
     } else {
