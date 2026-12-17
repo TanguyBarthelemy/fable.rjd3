@@ -1,0 +1,10 @@
+pandoc: 3.8.3
+pkgdown: 2.2.1
+pkgdown_sha: ~
+articles:
+  high-frequency: high-frequency.html
+  vignette: vignette.html
+last_built: 2026-12-17T02:15Z
+urls:
+  reference: https://aqlt.github.io/fable.rjd3/reference
+  article: https://aqlt.github.io/fable.rjd3/articles
